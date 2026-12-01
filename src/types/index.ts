@@ -676,6 +676,13 @@ export interface FormalizePracticeDTO {
   presentationLetterUrl?: string;
   notes?: string;
   observaciones?: string;
+
+  // HU17: Cobertura ARL institucional predeterminada o excepción empresa receptora
+  arlCoverageMode?: ArlCoverageMode;
+  arlEntityName?: string;
+  arlPolicyNumber?: string;
+  arlNitTomador?: string;
+  arlSettingId?: string;
 }
 
 export interface FormalizePracticeResponseDTO {
@@ -746,6 +753,14 @@ export interface FormalizePracticeResponseDTO {
     nit: string;
   };
   isNew: boolean;
+  arlCoverage?: {
+    mode: ArlCoverageMode;
+    entityName: string;
+    policyNumber: string | null;
+    nitTomador: string | null;
+    settingId: string | null;
+    isInstitutionalDefault: boolean;
+  };
   message: string;
   createdAt: Date;
   updatedAt: Date;
@@ -1264,6 +1279,7 @@ export interface UploadArlDocumentDTO {
   expirationDate: string | Date;
   policyNumber?: string;
   arlEntityName?: string;
+  arlCoverageMode?: ArlCoverageMode;
   observations?: string;
 }
 
@@ -1276,6 +1292,7 @@ export interface UploadArlDocumentResultDTO {
   arlExpirationDate: string;
   arlPolicyNumber: string | null;
   arlEntityName: string | null;
+  arlCoverageMode?: ArlCoverageMode;
   enabledForInPersonWork: boolean;
   isBlockedFromReports: boolean;
   message: string;
@@ -1567,6 +1584,23 @@ export interface ConfirmPracticeTransferResultDTO {
   message: string;
 }
 
+// ==============================================================================
+// HU17: PARAMETRIZACIÓN INSTITUCIONAL DE ARL PREDETERMINADA (POSITIVA UFPS)
+// ==============================================================================
+
+export type ArlCoverageMode = 'INSTITUCIONAL_UFPS' | 'EMPRESA_RECEPTORA';
+
+export interface InstitutionalArlSettingDTO {
+  id: string;
+  entityName: string;
+  policyNumber: string;
+  nitTomador: string;
+  isActive: boolean;
+  validFrom: string;
+  validUntil: string | null;
+  notes: string | null;
+  updatedById: string | null;
+  updatedByName?: string | null;
 // ------------------------------------------------------------------------------
 // DTOs de Prerrequisitos Documentales y Revisión Jurídica UFPS de Convenios
 // ------------------------------------------------------------------------------
@@ -1650,6 +1684,19 @@ export interface AgreementResponseDTO {
   updatedAt: string;
 }
 
+export interface UpdateInstitutionalArlDTO {
+  entityName: string;
+  policyNumber: string;
+  nitTomador: string;
+  validFrom?: string | Date;
+  validUntil?: string | Date | null;
+  notes?: string | null;
+}
+
+export interface InstitutionalArlResponseDTO {
+  active: InstitutionalArlSettingDTO;
+  history: InstitutionalArlSettingDTO[];
+  isDefaultFallback: boolean;
 export interface CreateAgreementDTO {
   companyId: string;
   agreementNumber?: string;

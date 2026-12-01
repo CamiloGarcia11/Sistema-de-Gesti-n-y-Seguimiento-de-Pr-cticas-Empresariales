@@ -39,6 +39,8 @@ import {
   CompanyTutorResponseDTO,
   ArlStudentAlertItemDTO,
   ArlStatus,
+  ArlCoverageMode,
+  InstitutionalArlSettingDTO,
 } from '@/types';
 
 export default function EstudiantesPage() {
@@ -79,7 +81,9 @@ export default function EstudiantesPage() {
   const [arlDocumentUrl, setArlDocumentUrl] = useState('');
   const [arlExpirationDate, setArlExpirationDate] = useState('');
   const [arlPolicyNumber, setArlPolicyNumber] = useState('');
-  const [arlEntityName, setArlEntityName] = useState('Positiva ARL');
+  const [arlEntityName, setArlEntityName] = useState('Positiva Compañía de Seguros / UFPS');
+  const [arlCoverageMode, setArlCoverageMode] = useState<ArlCoverageMode>('INSTITUCIONAL_UFPS');
+  const [institutionalArl, setInstitutionalArl] = useState<InstitutionalArlSettingDTO | null>(null);
   const [arlRejectionReason, setArlRejectionReason] = useState('');
   const [isUploadingArlFile, setIsUploadingArlFile] = useState(false);
   const [isSubmittingArlAction, setIsSubmittingArlAction] = useState(false);
@@ -111,6 +115,10 @@ export default function EstudiantesPage() {
   const [formalizationPeriod, setFormalizationPeriod] = useState<string>('2026-1');
   const [formalizationObjectives, setFormalizationObjectives] = useState<string>('');
   const [formalizationNotes, setFormalizationNotes] = useState<string>('');
+  const [formalizationArlMode, setFormalizationArlMode] = useState<ArlCoverageMode>('INSTITUCIONAL_UFPS');
+  const [formalizationArlEntityName, setFormalizationArlEntityName] = useState<string>('Positiva Compañía de Seguros / UFPS');
+  const [formalizationArlPolicyNumber, setFormalizationArlPolicyNumber] = useState<string>('POL-UFPS-2026-001');
+  const [formalizationArlNitTomador, setFormalizationArlNitTomador] = useState<string>('890500622-6');
   const [isSubmittingFormalization, setIsSubmittingFormalization] = useState(false);
   const [formalizationError, setFormalizationError] = useState<string | null>(null);
   const [formalizationSuccess, setFormalizationSuccess] = useState<string | null>(null);
@@ -120,13 +128,21 @@ export default function EstudiantesPage() {
     status?: string | null;
   } | null>(null);
 
-  // Cargar usuario autenticado
+  // Cargar usuario autenticado y configuración ARL institucional (HU17)
   useEffect(() => {
     fetch('/api/v1/auth/me')
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.data) {
           setCurrentUser(data.data);
+          fetch('/api/v1/configuracion/arl-institucional')
+            .then((r) => r.json())
+            .then((cfg) => {
+              if (cfg.success && cfg.data?.active) {
+                setInstitutionalArl(cfg.data.active);
+              }
+            })
+            .catch(() => {});
         }
       })
       .catch((e) => console.error(e))
@@ -242,18 +258,28 @@ export default function EstudiantesPage() {
     }
   };
 
-  // Abrir modal de Gestión / Validación de Póliza ARL (RN02)
+  // Abrir modal de Gestión / Validación de Póliza ARL (RN02 & HU17)
   const handleOpenArlModal = (student: UserResponseDTO) => {
     const arlItem = arlAlertsByStudent[student.id];
+    const defaultEntity = institutionalArl?.entityName || 'Positiva Compañía de Seguros / UFPS';
+    const defaultPolicy = institutionalArl?.policyNumber || 'POL-UFPS-2026-001';
+    const hasCustomCompanyArl =
+      Boolean(arlItem?.arlEntityName) &&
+      arlItem?.arlEntityName !== defaultEntity &&
+      !arlItem?.arlEntityName?.toLowerCase().includes('positiva');
+
     setSelectedStudentForArl(student);
     setArlDocumentUrl(arlItem?.arlSupportUrl || '');
     setArlExpirationDate(
       arlItem?.arlExpirationDate
         ? new Date(arlItem.arlExpirationDate).toISOString().split('T')[0]
+        : institutionalArl?.validUntil
+        ? new Date(institutionalArl.validUntil).toISOString().split('T')[0]
         : ''
     );
-    setArlPolicyNumber(arlItem?.arlPolicyNumber || '');
-    setArlEntityName(arlItem?.arlEntityName || 'Positiva ARL');
+    setArlCoverageMode(hasCustomCompanyArl ? 'EMPRESA_RECEPTORA' : 'INSTITUCIONAL_UFPS');
+    setArlPolicyNumber(arlItem?.arlPolicyNumber || (hasCustomCompanyArl ? '' : defaultPolicy));
+    setArlEntityName(arlItem?.arlEntityName || defaultEntity);
     setArlRejectionReason(arlItem?.arlRejectionReason || '');
     setArlModalError(null);
     setArlModalSuccess(null);
@@ -300,6 +326,7 @@ export default function EstudiantesPage() {
           expirationDate: arlExpirationDate,
           policyNumber: arlPolicyNumber,
           arlEntityName,
+          arlCoverageMode,
         }),
       });
       const data = await res.json();
@@ -430,6 +457,10 @@ export default function EstudiantesPage() {
     setFormalizationPeriod(student.activePractice.academicPeriod || '2026-1');
     setFormalizationObjectives('');
     setFormalizationNotes('');
+    setFormalizationArlMode('INSTITUCIONAL_UFPS');
+    setFormalizationArlEntityName(institutionalArl?.entityName || 'Positiva Compañía de Seguros / UFPS');
+    setFormalizationArlPolicyNumber(institutionalArl?.policyNumber || 'POL-UFPS-2026-001');
+    setFormalizationArlNitTomador(institutionalArl?.nitTomador || '890500622-6');
     setFormalizationError(null);
     setFormalizationSuccess(null);
     setIsLoadingFormalizationDetails(true);
@@ -457,6 +488,20 @@ export default function EstudiantesPage() {
         }
         if (details.academicPeriod) {
           setFormalizationPeriod(details.academicPeriod);
+        }
+        if (details.arlCoverage) {
+          setFormalizationArlMode(details.arlCoverage.mode || 'INSTITUCIONAL_UFPS');
+          setFormalizationArlEntityName(
+            details.arlCoverage.entityName ||
+              institutionalArl?.entityName ||
+              'Positiva Compañía de Seguros / UFPS'
+          );
+          setFormalizationArlPolicyNumber(
+            details.arlCoverage.policyNumber || institutionalArl?.policyNumber || ''
+          );
+          setFormalizationArlNitTomador(
+            details.arlCoverage.nitTomador || institutionalArl?.nitTomador || ''
+          );
         }
         setFormalizationAgreementInfo({
           hasApprovedAgreement: details.requirementsChecklist?.hasApprovedAgreement ?? true,
@@ -503,6 +548,10 @@ export default function EstudiantesPage() {
             observaciones:
               formalizationNotes ||
               'Legalización y formalización oficial del inicio de la práctica empresarial (CU13)',
+            arlCoverageMode: formalizationArlMode,
+            arlEntityName: formalizationArlEntityName,
+            arlPolicyNumber: formalizationArlPolicyNumber,
+            arlNitTomador: formalizationArlNitTomador,
           }),
         }
       );
@@ -1448,6 +1497,109 @@ export default function EstudiantesPage() {
                     />
                   </div>
 
+                  {/* HU17: Cobertura ARL Institucional Predeterminada o Excepción Empresa Receptora */}
+                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold text-slate-800">
+                        Cobertura ARL de la Práctica (HU17)
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
+                        {formalizationArlMode === 'INSTITUCIONAL_UFPS'
+                          ? 'Predeterminada UFPS'
+                          : 'Empresa Receptora'}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormalizationArlMode('INSTITUCIONAL_UFPS');
+                          setFormalizationArlEntityName(
+                            institutionalArl?.entityName || 'Positiva Compañía de Seguros / UFPS'
+                          );
+                          setFormalizationArlPolicyNumber(
+                            institutionalArl?.policyNumber || 'POL-UFPS-2026-001'
+                          );
+                          setFormalizationArlNitTomador(
+                            institutionalArl?.nitTomador || '890500622-6'
+                          );
+                        }}
+                        className={`px-3 py-2 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer ${
+                          formalizationArlMode === 'INSTITUCIONAL_UFPS'
+                            ? 'bg-red-50 border-red-400 text-red-800'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        Póliza Institucional UFPS (Positiva)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormalizationArlMode('EMPRESA_RECEPTORA');
+                          if (
+                            formalizationArlEntityName ===
+                            (institutionalArl?.entityName || 'Positiva Compañía de Seguros / UFPS')
+                          ) {
+                            setFormalizationArlEntityName('');
+                            setFormalizationArlPolicyNumber('');
+                            setFormalizationArlNitTomador('');
+                          }
+                        }}
+                        className={`px-3 py-2 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer ${
+                          formalizationArlMode === 'EMPRESA_RECEPTORA'
+                            ? 'bg-amber-50 border-amber-400 text-amber-900'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        ARL a cargo de la empresa receptora
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-slate-600">
+                          Entidad ARL <span className="text-red-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          readOnly={formalizationArlMode === 'INSTITUCIONAL_UFPS'}
+                          value={formalizationArlEntityName}
+                          onChange={(e) => setFormalizationArlEntityName(e.target.value)}
+                          placeholder="Ej. Sura, Colmena, Bolívar"
+                          className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-900 read-only:bg-slate-100"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-slate-600">
+                          Número de Póliza
+                        </label>
+                        <input
+                          type="text"
+                          readOnly={formalizationArlMode === 'INSTITUCIONAL_UFPS'}
+                          value={formalizationArlPolicyNumber}
+                          onChange={(e) => setFormalizationArlPolicyNumber(e.target.value)}
+                          placeholder="Ej. POL-EMP-001"
+                          className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-900 read-only:bg-slate-100"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-slate-600">
+                          NIT Tomador
+                        </label>
+                        <input
+                          type="text"
+                          readOnly={formalizationArlMode === 'INSTITUCIONAL_UFPS'}
+                          value={formalizationArlNitTomador}
+                          onChange={(e) => setFormalizationArlNitTomador(e.target.value)}
+                          placeholder="NIT"
+                          className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-900 read-only:bg-slate-100"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                     <button
                       type="button"
@@ -1521,6 +1673,54 @@ export default function EstudiantesPage() {
 
               {/* Formulario de Carga / Renovación de Soporte ARL (POST /api/v1/estudiantes/{id}/arl/documento) */}
               <form onSubmit={handleSaveArlDocument} className="space-y-4">
+                {/* HU17: Selector de régimen de cobertura ARL */}
+                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                  <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider">
+                    Modalidad de Afiliación ARL (HU17)
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setArlCoverageMode('INSTITUCIONAL_UFPS');
+                        setArlEntityName(
+                          institutionalArl?.entityName || 'Positiva Compañía de Seguros / UFPS'
+                        );
+                        setArlPolicyNumber(
+                          institutionalArl?.policyNumber || 'POL-UFPS-2026-001'
+                        );
+                      }}
+                      className={`px-3 py-2 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer ${
+                        arlCoverageMode === 'INSTITUCIONAL_UFPS'
+                          ? 'bg-red-50 border-red-400 text-red-800'
+                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      Póliza Institucional UFPS (Predeterminada)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setArlCoverageMode('EMPRESA_RECEPTORA');
+                        if (
+                          arlEntityName ===
+                          (institutionalArl?.entityName || 'Positiva Compañía de Seguros / UFPS')
+                        ) {
+                          setArlEntityName('');
+                          setArlPolicyNumber('');
+                        }
+                      }}
+                      className={`px-3 py-2 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer ${
+                        arlCoverageMode === 'EMPRESA_RECEPTORA'
+                          ? 'bg-amber-50 border-amber-400 text-amber-900'
+                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      ARL a cargo de la empresa receptora
+                    </button>
+                  </div>
+                </div>
+
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-700">
                     Certificado o Soporte de Afiliación ARL (PDF/Imagen) <span className="text-red-600">*</span>

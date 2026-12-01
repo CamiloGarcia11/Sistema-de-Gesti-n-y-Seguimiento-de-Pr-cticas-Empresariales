@@ -106,6 +106,12 @@ export async function POST(
         expirationDate: String(formData.get('expirationDate') || '').trim(),
         policyNumber: formData.get('policyNumber') ? String(formData.get('policyNumber')).trim() : undefined,
         arlEntityName: formData.get('arlEntityName') ? String(formData.get('arlEntityName')).trim() : undefined,
+        arlCoverageMode:
+          formData.get('arlCoverageMode') === 'EMPRESA_RECEPTORA'
+            ? 'EMPRESA_RECEPTORA'
+            : formData.get('arlCoverageMode') === 'INSTITUCIONAL_UFPS'
+            ? 'INSTITUCIONAL_UFPS'
+            : undefined,
       };
     } else {
       const body = await req.json().catch(() => ({}));
@@ -115,6 +121,7 @@ export async function POST(
         expirationDate: body.expirationDate || body.arlExpirationDate || '',
         policyNumber: body.policyNumber || body.arlPolicyNumber,
         arlEntityName: body.arlEntityName,
+        arlCoverageMode: body.arlCoverageMode,
       };
     }
 
