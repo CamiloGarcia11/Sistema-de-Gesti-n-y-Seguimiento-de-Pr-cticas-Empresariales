@@ -4,7 +4,7 @@
 // ==============================================================================
 
 import prisma from '@/lib/prisma';
-import { PracticeStatus, WorkPlanStatus } from '@/types';
+import { ArlCoverageMode, PracticeStatus, WorkPlanStatus } from '@/types';
 import { Prisma } from '@prisma/client';
 
 export class PracticeRepository {
@@ -477,6 +477,11 @@ export class PracticeRepository {
     totalHoursRequired?: number;
     arlSupportUrl?: string | null;
     presentationLetterUrl?: string | null;
+    arlCoverageMode?: ArlCoverageMode;
+    arlEntityName?: string | null;
+    arlPolicyNumber?: string | null;
+    arlNitTomador?: string | null;
+    arlSettingId?: string | null;
     notes?: string;
     workPlanData?: {
       id?: string;
@@ -516,6 +521,11 @@ export class PracticeRepository {
               ...(params.presentationLetterUrl
                 ? { presentationLetterUrl: params.presentationLetterUrl }
                 : {}),
+              ...(params.arlCoverageMode ? { arlCoverageMode: params.arlCoverageMode } : {}),
+              ...(params.arlEntityName !== undefined ? { arlEntityName: params.arlEntityName } : {}),
+              ...(params.arlPolicyNumber !== undefined ? { arlPolicyNumber: params.arlPolicyNumber } : {}),
+              ...(params.arlNitTomador !== undefined ? { arlNitTomador: params.arlNitTomador } : {}),
+              ...(params.arlSettingId !== undefined ? { arlSettingId: params.arlSettingId } : {}),
               isActive: true,
               updatedAt: new Date(),
             },
@@ -539,6 +549,11 @@ export class PracticeRepository {
             totalHoursRequired: params.totalHoursRequired || 320,
             arlSupportUrl: params.arlSupportUrl || null,
             presentationLetterUrl: params.presentationLetterUrl || null,
+            arlCoverageMode: params.arlCoverageMode || 'INSTITUCIONAL_UFPS',
+            arlEntityName: params.arlEntityName || null,
+            arlPolicyNumber: params.arlPolicyNumber || null,
+            arlNitTomador: params.arlNitTomador || null,
+            arlSettingId: params.arlSettingId || null,
             isActive: true,
           },
         });
@@ -596,6 +611,11 @@ export class PracticeRepository {
             workPlanId: workPlanRecord?.id || null,
             officialStartDate: params.startDate.toISOString(),
             formalizedAt: new Date().toISOString(),
+            arlMetadata: Boolean(params.arlEntityName || params.arlPolicyNumber),
+            arlCoverageMode: params.arlCoverageMode || 'INSTITUCIONAL_UFPS',
+            arlEntityName: params.arlEntityName || null,
+            arlPolicyNumber: params.arlPolicyNumber || null,
+            arlNitTomador: params.arlNitTomador || null,
           },
         },
       });

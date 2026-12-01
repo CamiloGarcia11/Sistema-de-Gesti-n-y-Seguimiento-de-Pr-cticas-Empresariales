@@ -19,6 +19,7 @@ import {
   buildPreventiveRenewalNotification,
   buildCriticalArlAlertNotification,
 } from '@/server/templates/arl-notification.templates';
+import { getInstitutionalArlService } from '@/server/services/institutional-arl.service';
 import {
   ArlAlertSeverity,
   ArlAlertType,
@@ -590,6 +591,27 @@ export class ArlAlertService {
       );
     }
 
+    const arlCoverageMode =
+      dto.arlCoverageMode === 'EMPRESA_RECEPTORA' ? 'EMPRESA_RECEPTORA' : 'INSTITUCIONAL_UFPS';
+
+    let resolvedEntityName = dto.arlEntityName?.trim() || null;
+    let resolvedPolicyNumber = dto.policyNumber?.trim() || null;
+
+    if (arlCoverageMode === 'EMPRESA_RECEPTORA') {
+      if (!resolvedEntityName || resolvedEntityName.length < 2) {
+        throw new ArlAlertError(
+          'Debe indicar la entidad aseguradora particular (ej. Sura, Colmena, Bolívar) cuando la ARL está a cargo de la empresa receptora.',
+          'MISSING_COMPANY_ARL_ENTITY',
+          400,
+          'arlEntityName'
+        );
+      }
+    } else {
+      const institutionalArl = await getInstitutionalArlService().getActiveDefaultPolicy();
+      resolvedEntityName = resolvedEntityName || institutionalArl.entityName;
+      resolvedPolicyNumber = resolvedPolicyNumber || institutionalArl.policyNumber;
+    }
+
     const updatedRecord = await this.repo.saveArlDocumentUpload({
       practiceId: practice.id,
       studentId,
@@ -597,8 +619,8 @@ export class ArlAlertService {
       currentPracticeStatus: practice.currentStatus,
       arlSupportUrl,
       arlExpirationDate: parsedExpiration,
-      arlPolicyNumber: dto.policyNumber || null,
-      arlEntityName: dto.arlEntityName || null,
+      arlPolicyNumber: resolvedPolicyNumber,
+      arlEntityName: resolvedEntityName,
       observations: dto.observations || null,
     });
 
@@ -613,6 +635,7 @@ export class ArlAlertService {
       arlExpirationDate: evaluated.arlExpirationDate || parsedExpiration.toISOString().split('T')[0],
       arlPolicyNumber: evaluated.arlPolicyNumber,
       arlEntityName: evaluated.arlEntityName,
+      arlCoverageMode,
       enabledForInPersonWork: evaluated.enabledForInPersonWork,
       isBlockedFromReports: evaluated.isBlockedFromReports,
       message:
