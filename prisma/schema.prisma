@@ -120,9 +120,12 @@ model User {
   isActive        Boolean    @default(true) @map("is_active")
   tokenVersion    Int        @default(1) @map("token_version")
   studentCode     String?    @unique @map("student_code")
-  academicAverage Float?     @map("academic_average")
-  approvedCredits Int?       @map("approved_credits")
-  program         String     @default("Ingeniería de Sistemas")
+  academicAverage    Float?    @map("academic_average")
+  approvedCredits    Int?      @map("approved_credits")
+  enrolledPeriod     String?   @map("enrolled_period")
+  isPracticeEligible Boolean   @default(false) @map("is_practice_eligible")
+  lastUfpsSyncAt     DateTime? @map("last_ufps_sync_at")
+  program            String    @default("Ingeniería de Sistemas")
   specialty       String?
   availableHours  Int        @default(0) @map("available_hours")
   companyId       String?    @map("company_id")
@@ -155,6 +158,7 @@ model User {
   tutorAssignmentsCreated TutorAssignment[]       @relation("TutorAssignmentCreator")
   academicPeriodsCreated  AcademicPeriod[]        @relation("AcademicPeriodCreator")
   transfersApproved       PracticeTransfer[]      @relation("TransferApprover")
+  ufpsSyncTriggered       UfpsSyncLog[]           @relation("UfpsSyncTrigger")
 
   @@index([email])
   @@index([role])
@@ -631,4 +635,37 @@ model AcademicPeriod {
   @@index([isActive])
   @@index([startDate, endDate])
   @@map("periodos_academicos")
+}
+
+// ------------------------------------------------------------------------------
+// HU23: INTEGRACIÓN Y SINCRONIZACIÓN SEMESTRAL CON SERVIDOR CENTRAL UFPS
+// Entidad BD: ufps_sync_logs
+// ------------------------------------------------------------------------------
+
+model UfpsSyncLog {
+  id              String    @id @default(uuid())
+  syncType        String    @map("sync_type") // CONEXION, ESTUDIANTES, DOCENTES, COMPLETA
+  triggerMode     String    @default("MANUAL") @map("trigger_mode") // MANUAL, PROGRAMADA
+  academicPeriod  String?   @map("academic_period")
+  status          String    // EXITO, PARCIAL, ERROR
+  totalReceived   Int       @default(0) @map("total_received")
+  createdCount    Int       @default(0) @map("created_count")
+  updatedCount    Int       @default(0) @map("updated_count")
+  skippedCount    Int       @default(0) @map("skipped_count")
+  errorCount      Int       @default(0) @map("error_count")
+  eligibleCount   Int       @default(0) @map("eligible_count")
+  errorDetails    Json?     @map("error_details")
+  summaryMetadata Json?     @map("summary_metadata")
+  triggeredById   String?   @map("triggered_by_id")
+  startedAt       DateTime  @default(now()) @map("started_at")
+  finishedAt      DateTime? @map("finished_at")
+  durationMs      Int?      @map("duration_ms")
+
+  // Relaciones
+  triggeredBy User? @relation("UfpsSyncTrigger", fields: [triggeredById], references: [id], onDelete: SetNull)
+
+  @@index([syncType])
+  @@index([status])
+  @@index([startedAt])
+  @@map("ufps_sync_logs")
 }
