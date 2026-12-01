@@ -1585,6 +1585,109 @@ export interface ConfirmPracticeTransferResultDTO {
 }
 
 // ==============================================================================
+// HU23: INTEGRACIÓN Y SINCRONIZACIÓN SEMESTRAL CON SERVIDOR CENTRAL UFPS
+// ==============================================================================
+
+export type UfpsSyncType = 'CONEXION' | 'ESTUDIANTES' | 'DOCENTES' | 'COMPLETA';
+export type UfpsSyncTriggerMode = 'MANUAL' | 'PROGRAMADA';
+export type UfpsSyncStatus = 'EXITO' | 'PARCIAL' | 'ERROR';
+
+export interface UfpsStudentPayload {
+  studentCode: string;
+  documentType: string;
+  documentNumber: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  program?: string;
+  academicPeriod: string;
+  isEnrolledActive: boolean;
+  approvedCredits: number;
+  academicAverage: number;
+}
+
+export interface UfpsTeacherPayload {
+  documentType: string;
+  documentNumber: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  program?: string;
+  specialty?: string | null;
+  availableHours?: number;
+  isActive: boolean;
+}
+
+export interface UfpsSyncErrorDetail {
+  identifier: string;
+  reason: string;
+  rawRecord?: Record<string, unknown>;
+}
+
+export interface UfpsSyncLogDTO {
+  id: string;
+  syncType: UfpsSyncType;
+  triggerMode: UfpsSyncTriggerMode;
+  academicPeriod: string | null;
+  status: UfpsSyncStatus;
+  totalReceived: number;
+  createdCount: number;
+  updatedCount: number;
+  skippedCount: number;
+  errorCount: number;
+  eligibleCount: number;
+  errorDetails: UfpsSyncErrorDetail[];
+  summaryMetadata: Record<string, unknown> | null;
+  triggeredById: string | null;
+  triggeredByName?: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+  durationMs: number | null;
+}
+
+export interface UfpsConnectionStatusDTO {
+  connected: boolean;
+  protocol: string;
+  tlsSecure: boolean;
+  endpointHost: string | null;
+  configured: boolean;
+  latencyMs: number;
+  serverVersion?: string | null;
+  message: string;
+  checkedAt: string;
+}
+
+export interface UfpsSyncExecutionResultDTO {
+  syncLogId: string;
+  syncType: UfpsSyncType;
+  triggerMode: UfpsSyncTriggerMode;
+  academicPeriod: string | null;
+  status: UfpsSyncStatus;
+  totalReceived: number;
+  createdCount: number;
+  updatedCount: number;
+  skippedCount: number;
+  errorCount: number;
+  eligibleCount: number;
+  deactivatedCount?: number;
+  errors: UfpsSyncErrorDetail[];
+  startedAt: string;
+  finishedAt: string;
+  durationMs: number;
+  message: string;
+}
+
+export interface UfpsIntegrationStatusResponseDTO {
+  configured: boolean;
+  tlsSecure: boolean;
+  apiUrlMasked: string | null;
+  timeoutMs: number;
+  maxRetries: number;
+  cronExpression: string;
+  connectionCheck?: UfpsConnectionStatusDTO;
+  lastSuccessfulSync: UfpsSyncLogDTO | null;
+  lastSync: UfpsSyncLogDTO | null;
+  recentLogs: UfpsSyncLogDTO[];
 // HU17: PARAMETRIZACIÓN INSTITUCIONAL DE ARL PREDETERMINADA (POSITIVA UFPS)
 // ==============================================================================
 

@@ -216,6 +216,11 @@ export default function Navbar({ currentUser, onLogout }: NavbarProps) {
                     <span>Usuarios</span>
                   </Link>
                   <Link
+                    href="/admin/integracion-ufps"
+                    className="px-3 py-1.5 text-xs font-bold text-gray-700 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors flex items-center gap-1.5"
+                  >
+                    <GraduationCap className="w-3.5 h-3.5 text-red-700" />
+                    <span>Integración UFPS</span>
                     href="/admin/configuracion-arl"
                     className="px-3 py-1.5 text-xs font-bold text-gray-700 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors flex items-center gap-1.5"
                   >

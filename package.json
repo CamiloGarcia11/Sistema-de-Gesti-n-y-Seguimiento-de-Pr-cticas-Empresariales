@@ -34,6 +34,7 @@
     "test:arl": "npx tsx tests/hu-alertas-arl.test.ts",
     "test:hu17": "npx tsx tests/hu17-arl-institucional.test.ts",
     "test:hu20": "npx tsx tests/hu20-traslado-practicante.test.ts",
+    "test:hu23": "npx tsx tests/hu23-integracion-ufps.test.ts",
     "test:traslado": "npx tsx tests/hu20-traslado-practicante.test.ts",
     "test:convenios": "npx tsx tests/hu-convenios-juridica-ufps.test.ts",
     "test:juridica": "npx tsx tests/hu-convenios-juridica-ufps.test.ts",
