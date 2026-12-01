@@ -123,8 +123,16 @@ export function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL('/', request.url));
     }
   }
-  // Si es ruta de liquidación de práctica (RN01), permitir a coordinadores, docentes y tutores evaluadores
-  if (pathname.includes('/liquidar')) {
+  // Si es ruta de asignación visual masiva (HU22), restringir a Directora de Programa y Comité (ADMIN)
+  if (pathname.startsWith('/practicas/asignacion-visual')) {
+    const isAuthorized =
+      payload.role === 'DIRECTOR_PROGRAMA' ||
+      payload.role === 'ADMIN';
+
+    if (!isAuthorized) {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+  } else if (pathname.includes('/liquidar')) {
     const isAuthorized =
       payload.role === 'DIRECTOR_PROGRAMA' ||
       payload.role === 'ADMIN' ||

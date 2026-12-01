@@ -47,6 +47,28 @@ body {
   animation: pulseGlow 4s ease-in-out infinite;
 }
 
+@keyframes shakeRevert {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+.animate-shakeRevert {
+  animation: shakeRevert 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
 /* Custom Gradients */
 .bg-ufps-gradient {
   background: linear-gradient(135deg, #881337 0%, #b91c1c 50%, #dc2626 100%);

@@ -1534,4 +1534,187 @@ export interface ConfirmPracticeTransferResultDTO {
   message: string;
 }
 
+// ==============================================================================
+// HU22: Panel Interactivo de Asignación Visual (Skills Técnicas/Humanas y Cupo Máx. 3 por Empresa)
+// Entidad BD: student_skill_profiles
+// Reglas de Negocio:
+//   - RN01: Límite estricto de capacidad empresarial (COUNT(practices) <= 3 por company_id activo)
+//   - RN02: Estudiante elegible único (un estudiante solo puede tener una empresa activa por periodo)
+//   - RN03: Completitud de perfiles (etiqueta "Perfil por completar" cuando faltan hard/soft skills)
+// ==============================================================================
+
+export const MAX_PRACTICES_PER_COMPANY = 3;
+
+export type StudentProfileCompletenessStatus = 'COMPLETO' | 'PERFIL_POR_COMPLETAR';
+
+export interface StudentSkillProfileDTO {
+  id?: string;
+  userId: string;
+  technicalSkills: string[];
+  softSkills: string[];
+  languages: string[];
+  updatedAt?: Date | string;
+}
+
+export interface VisualAssignmentCandidateDTO {
+  studentId: string;
+  name: string;
+  email: string;
+  studentCode: string | null;
+  documentNumber: string | null;
+  academicAverage: number | null;
+  approvedCredits: number | null;
+  program: string;
+  technicalSkills: string[];
+  softSkills: string[];
+  languages: string[];
+  isProfileComplete: boolean;
+  profileStatus: StudentProfileCompletenessStatus;
+  profileIndicatorLabel: 'Perfil Completo' | 'Perfil por completar';
+  isAlreadyAssigned: boolean;
+  activePracticeId: string | null;
+  activeCompanyId: string | null;
+  activeCompanyName: string | null;
+}
+
+export interface VisualAssignmentCandidatesFilterDTO {
+  search?: string;
+  technicalSkill?: string;
+  softSkill?: string;
+  profileStatus?: StudentProfileCompletenessStatus | 'TODOS' | string;
+  minAverage?: number;
+  includeAssigned?: boolean;
+}
+
+export interface VisualAssignmentCandidatesResponseDTO {
+  items: VisualAssignmentCandidateDTO[];
+  total: number;
+  summary: {
+    totalEligible: number;
+    completeProfiles: number;
+    incompleteProfiles: number;
+    availableTechnicalSkills: string[];
+    availableSoftSkills: string[];
+  };
+  academicPeriod: string | null;
+}
+
+export interface CompanyAssignedInternDTO {
+  practiceId: string;
+  studentId: string;
+  name: string;
+  email: string;
+  studentCode: string | null;
+  academicAverage: number | null;
+  program: string;
+  currentStatus: PracticeStatus | string;
+  technicalSkills: string[];
+  softSkills: string[];
+  languages: string[];
+  isProfileComplete: boolean;
+  profileIndicatorLabel: 'Perfil Completo' | 'Perfil por completar';
+  assignedAt: string;
+}
+
+export interface CompanyQuotaItemDTO {
+  companyId: string;
+  nit: string;
+  businessName: string;
+  city: string;
+  address: string;
+  contactEmail: string;
+  contactPhone: string;
+  hasActiveAgreement: boolean;
+  agreementNumber: string | null;
+  agreementEndDate: string | null;
+  occupiedSlots: number;
+  maxSlots: number;
+  availableSlots: number;
+  quotaLabel: string;
+  isFull: boolean;
+  assignedInterns: CompanyAssignedInternDTO[];
+  availableVacancies: Array<{
+    id: string;
+    title: string;
+    requirements: string;
+    vacanciesCount: number;
+  }>;
+  availableTutors: Array<{
+    id: string;
+    name: string;
+    email: string;
+  }>;
+}
+
+export interface CompanyQuotasFilterDTO {
+  search?: string;
+  onlyAvailable?: boolean;
+  onlyWithActiveAgreement?: boolean;
+}
+
+export interface CompanyQuotasResponseDTO {
+  items: CompanyQuotaItemDTO[];
+  total: number;
+  maxInternsPerCompany: number;
+  summary: {
+    totalCompanies: number;
+    companiesWithAvailableSlots: number;
+    fullCompanies: number;
+    totalOccupiedSlots: number;
+    totalCapacitySlots: number;
+  };
+  academicPeriod: string | null;
+}
+
+export interface BulkVisualAssignmentRequestDTO {
+  companyId?: string;
+  empresaId?: string;
+  studentIds?: string[];
+  estudiantesIds?: string[];
+  vacancyId?: string | null;
+  tutorId?: string | null;
+  teacherId?: string | null;
+  notes?: string;
+  observaciones?: string;
+}
+
+export interface BulkVisualAssignmentCreatedItemDTO {
+  practiceId: string;
+  studentId: string;
+  studentName: string;
+  studentCode: string | null;
+  academicAverage: number | null;
+  currentStatus: PracticeStatus;
+  technicalSkills: string[];
+  softSkills: string[];
+  isProfileComplete: boolean;
+  assignedAt: string;
+}
+
+export interface BulkVisualAssignmentResultDTO {
+  batchId: string;
+  company: {
+    id: string;
+    businessName: string;
+    nit: string;
+    occupiedSlotsBefore: number;
+    occupiedSlotsAfter: number;
+    maxSlots: number;
+    availableSlotsAfter: number;
+    quotaLabel: string;
+    isFull: boolean;
+  };
+  assignedCount: number;
+  assignedPractices: BulkVisualAssignmentCreatedItemDTO[];
+  assignedBy: {
+    id: string;
+    name: string;
+    email: string;
+    role: Role;
+  };
+  atomicTransaction: boolean;
+  message: string;
+}
+
+
 

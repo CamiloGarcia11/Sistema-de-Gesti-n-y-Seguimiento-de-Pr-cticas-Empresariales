@@ -34,6 +34,8 @@
     "test:arl": "npx tsx tests/hu-alertas-arl.test.ts",
     "test:hu20": "npx tsx tests/hu20-traslado-practicante.test.ts",
     "test:traslado": "npx tsx tests/hu20-traslado-practicante.test.ts",
+    "test:hu22": "npx tsx tests/hu22-asignacion-visual.test.ts",
+    "test:asignacion-visual": "npx tsx tests/hu22-asignacion-visual.test.ts",
     "test:qa": "npx tsx tests/qa-master-runner.test.ts",
     "test:qa:e2e": "npx tsx tests/qa-integracion-e2e.test.ts",
     "test:qa:seguridad": "npx tsx tests/qa-seguridad-rbac.test.ts",

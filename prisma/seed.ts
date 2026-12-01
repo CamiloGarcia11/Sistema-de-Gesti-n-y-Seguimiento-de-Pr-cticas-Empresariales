@@ -11,6 +11,7 @@ async function main() {
   console.log('🌱 Iniciando la siembra de datos de prueba para SIGETRAP...');
 
   // 1. Limpiar base de datos (orden inverso de dependencias)
+  await (prisma as any).studentSkillProfile?.deleteMany?.().catch(() => {});
   await prisma.practiceStatusHistory.deleteMany();
   await prisma.workPlan.deleteMany();
   await prisma.followUpVisit.deleteMany();
@@ -220,6 +221,94 @@ async function main() {
   });
 
   console.log(`✅ Práctica de prueba creada con ID: ${practice.id} (Estado: ${practice.currentStatus})`);
+
+  // 6. Semilla de perfiles técnicos/humanos y estudiantes elegibles adicionales para HU22
+  const extraStudents = [
+    {
+      email: 'camila.rodriguez@ufps.edu.co',
+      name: 'Camila Andrea Rodríguez Mendoza',
+      documentNumber: '1090200101',
+      studentCode: '1152101',
+      academicAverage: 4.52,
+      approvedCredits: 138,
+      technicalSkills: ['Python', 'PostgreSQL', 'FastAPI', 'Docker', 'AWS'],
+      softSkills: ['Liderazgo', 'Comunicación Asertiva', 'Pensamiento Crítico'],
+      languages: ['Español (Nativo)', 'Inglés (B2)'],
+    },
+    {
+      email: 'mateo.castellanos@ufps.edu.co',
+      name: 'Mateo Alejandro Castellanos Vera',
+      documentNumber: '1090200102',
+      studentCode: '1152102',
+      academicAverage: 4.35,
+      approvedCredits: 132,
+      technicalSkills: ['React', 'TypeScript', 'Next.js', 'Tailwind CSS', 'Node.js'],
+      softSkills: ['Trabajo en Equipo', 'Adaptabilidad', 'Creatividad'],
+      languages: ['Español (Nativo)', 'Inglés (B1)'],
+    },
+    {
+      email: 'valentina.duarte@ufps.edu.co',
+      name: 'Valentina Sofía Duarte Quintero',
+      documentNumber: '1090200103',
+      studentCode: '1152103',
+      academicAverage: 4.41,
+      approvedCredits: 135,
+      technicalSkills: ['Java', 'Spring Boot', 'PostgreSQL', 'DevOps', 'Kubernetes'],
+      softSkills: ['Orientación a Resultados', 'Liderazgo', 'Gestión del Tiempo'],
+      languages: ['Español (Nativo)', 'Inglés (C1)'],
+    },
+    {
+      email: 'santiago.barrera@ufps.edu.co',
+      name: 'Santiago Felipe Barrera Niño',
+      documentNumber: '1090200104',
+      studentCode: '1152104',
+      academicAverage: 3.92,
+      approvedCredits: 124,
+      technicalSkills: [],
+      softSkills: [],
+      languages: ['Español (Nativo)'],
+    },
+  ];
+
+  await (prisma as any).studentSkillProfile?.create?.({
+    data: {
+      userId: student.id,
+      technicalSkills: ['TypeScript', 'React', 'Next.js', 'PostgreSQL'],
+      softSkills: ['Trabajo en Equipo', 'Comunicación Asertiva', 'Adaptabilidad'],
+      languages: ['Español (Nativo)', 'Inglés (B2)'],
+    },
+  }).catch(() => {});
+
+  for (const es of extraStudents) {
+    const createdStudent = await prisma.user.create({
+      data: {
+        email: es.email,
+        name: es.name,
+        passwordHash,
+        documentNumber: es.documentNumber,
+        studentCode: es.studentCode,
+        academicAverage: es.academicAverage,
+        approvedCredits: es.approvedCredits,
+        role: Role.ESTUDIANTE,
+        program: 'Ingeniería de Sistemas',
+        status: UserStatus.ACTIVO,
+        isActive: true,
+      },
+    });
+
+    if (es.technicalSkills.length > 0 || es.softSkills.length > 0) {
+      await (prisma as any).studentSkillProfile?.create?.({
+        data: {
+          userId: createdStudent.id,
+          technicalSkills: es.technicalSkills,
+          softSkills: es.softSkills,
+          languages: es.languages,
+        },
+      }).catch(() => {});
+    }
+  }
+
+  console.log('✅ Perfiles técnicos/humanos (HU22) creados.');
   console.log('🚀 Semilla completada exitosamente.');
 }
 
