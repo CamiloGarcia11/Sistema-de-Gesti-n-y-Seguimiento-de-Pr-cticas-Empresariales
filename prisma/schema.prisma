@@ -160,12 +160,10 @@ model User {
   evaluationAuditEvents  EvaluationAudit[]       @relation("EvaluationAuditActor")
   tutorAssignments        TutorAssignment[]       @relation("AssignedTutor")
   tutorAssignmentsCreated TutorAssignment[]       @relation("TutorAssignmentCreator")
-  academicPeriodsCreated  AcademicPeriod[]        @relation("AcademicPeriodCreator")
-  transfersApproved       PracticeTransfer[]      @relation("TransferApprover")
-  skillProfile            StudentSkillProfile?    @relation("UserSkillProfile")
-  ufpsSyncTriggered       UfpsSyncLog[]           @relation("UfpsSyncTrigger")
   academicPeriodsCreated   AcademicPeriod[]          @relation("AcademicPeriodCreator")
   transfersApproved        PracticeTransfer[]        @relation("TransferApprover")
+  skillProfile             StudentSkillProfile?      @relation("UserSkillProfile")
+  ufpsSyncTriggered        UfpsSyncLog[]             @relation("UfpsSyncTrigger")
   institutionalArlUpdates  InstitutionalArlSetting[] @relation("InstitutionalArlUpdater")
 
   @@index([email])
@@ -706,6 +704,9 @@ model StudentSkillProfile {
 
   @@index([userId])
   @@map("student_skill_profiles")
+}
+
+// ------------------------------------------------------------------------------
 // HU23: INTEGRACIÓN Y SINCRONIZACIÓN SEMESTRAL CON SERVIDOR CENTRAL UFPS
 // Entidad BD: ufps_sync_logs
 // ------------------------------------------------------------------------------
@@ -736,6 +737,9 @@ model UfpsSyncLog {
   @@index([status])
   @@index([startedAt])
   @@map("ufps_sync_logs")
+}
+
+// ------------------------------------------------------------------------------
 // HU17: PARAMETRIZACIÓN INSTITUCIONAL DE ARL PREDETERMINADA (POSITIVA UFPS)
 // Entidad BD: institutional_arl_settings
 // ------------------------------------------------------------------------------

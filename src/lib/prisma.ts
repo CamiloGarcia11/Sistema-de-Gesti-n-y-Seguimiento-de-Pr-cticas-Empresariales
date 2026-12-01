@@ -93,6 +93,9 @@ const MODEL_SCHEMAS: Record<string, ModelSchema> = {
       studentCode: 'student_code',
       academicAverage: 'academic_average',
       approvedCredits: 'approved_credits',
+      enrolledPeriod: 'enrolled_period',
+      isPracticeEligible: 'is_practice_eligible',
+      lastUfpsSyncAt: 'last_ufps_sync_at',
       program: 'program',
       availableHours: 'available_hours',
       specialty: 'specialty',
@@ -101,7 +104,7 @@ const MODEL_SCHEMAS: Record<string, ModelSchema> = {
       updatedAt: 'updated_at',
       deletedAt: 'deleted_at',
     },
-    dateFields: ['createdAt', 'updatedAt', 'deletedAt'],
+    dateFields: ['lastUfpsSyncAt', 'createdAt', 'updatedAt', 'deletedAt'],
     numberFields: ['academicAverage', 'approvedCredits', 'tokenVersion', 'availableHours'],
     defaults: {
       id: () => crypto.randomUUID(),
@@ -109,6 +112,7 @@ const MODEL_SCHEMAS: Record<string, ModelSchema> = {
       role: () => 'ESTUDIANTE',
       status: () => 'ACTIVO',
       isActive: () => true,
+      isPracticeEligible: () => false,
       tokenVersion: () => 1,
       program: () => 'Ingeniería de Sistemas',
       availableHours: () => 0,
@@ -124,6 +128,8 @@ const MODEL_SCHEMAS: Record<string, ModelSchema> = {
       directorPractices: { type: 'hasMany', targetModel: 'practice', foreignKey: 'directorId' },
       applications: { type: 'hasMany', targetModel: 'application', foreignKey: 'studentId' },
       skillProfile: { type: 'hasOne', targetModel: 'studentSkillProfile', foreignKey: 'userId' },
+      ufpsSyncTriggered: { type: 'hasMany', targetModel: 'ufpsSyncLog', foreignKey: 'triggeredById' },
+      institutionalArlUpdates: { type: 'hasMany', targetModel: 'institutionalArlSetting', foreignKey: 'updatedById' },
     },
   },
   studyPlan: {
@@ -341,6 +347,11 @@ const MODEL_SCHEMAS: Record<string, ModelSchema> = {
       arlSupportUrl: 'arl_support_url',
       arlValidatedAt: 'arl_validated_at',
       arlValidatedById: 'arl_validated_by_id',
+      arlCoverageMode: 'arl_coverage_mode',
+      arlEntityName: 'arl_entity_name',
+      arlPolicyNumber: 'arl_policy_number',
+      arlNitTomador: 'arl_nit_tomador',
+      arlSettingId: 'arl_setting_id',
       presentationLetterUrl: 'presentation_letter_url',
       startDate: 'start_date',
       endDate: 'end_date',
@@ -372,6 +383,7 @@ const MODEL_SCHEMAS: Record<string, ModelSchema> = {
       tutor: { type: 'belongsTo', targetModel: 'user', foreignKey: 'tutorId' },
       director: { type: 'belongsTo', targetModel: 'user', foreignKey: 'directorId' },
       arlValidatedBy: { type: 'belongsTo', targetModel: 'user', foreignKey: 'arlValidatedById' },
+      arlSetting: { type: 'belongsTo', targetModel: 'institutionalArlSetting', foreignKey: 'arlSettingId' },
       workPlan: { type: 'hasOne', targetModel: 'workPlan', foreignKey: 'practiceId' },
       statusHistory: { type: 'hasMany', targetModel: 'practiceStatusHistory', foreignKey: 'practiceId' },
       visits: { type: 'hasMany', targetModel: 'followUpVisit', foreignKey: 'practiceId' },
@@ -772,6 +784,73 @@ const MODEL_SCHEMAS: Record<string, ModelSchema> = {
       user: { type: 'belongsTo', targetModel: 'user', foreignKey: 'userId' },
     },
   },
+  ufpsSyncLog: {
+    table: 'ufps_sync_logs',
+    fields: {
+      id: 'id',
+      syncType: 'sync_type',
+      triggerMode: 'trigger_mode',
+      academicPeriod: 'academic_period',
+      status: 'status',
+      totalReceived: 'total_received',
+      createdCount: 'created_count',
+      updatedCount: 'updated_count',
+      skippedCount: 'skipped_count',
+      errorCount: 'error_count',
+      eligibleCount: 'eligible_count',
+      errorDetails: 'error_details',
+      summaryMetadata: 'summary_metadata',
+      triggeredById: 'triggered_by_id',
+      startedAt: 'started_at',
+      finishedAt: 'finished_at',
+      durationMs: 'duration_ms',
+    },
+    dateFields: ['startedAt', 'finishedAt'],
+    numberFields: ['totalReceived', 'createdCount', 'updatedCount', 'skippedCount', 'errorCount', 'eligibleCount', 'durationMs'],
+    defaults: {
+      id: () => crypto.randomUUID(),
+      triggerMode: () => 'MANUAL',
+      totalReceived: () => 0,
+      createdCount: () => 0,
+      updatedCount: () => 0,
+      skippedCount: () => 0,
+      errorCount: () => 0,
+      eligibleCount: () => 0,
+      startedAt: () => new Date().toISOString(),
+    },
+    relations: {
+      triggeredBy: { type: 'belongsTo', targetModel: 'user', foreignKey: 'triggeredById' },
+    },
+  },
+  institutionalArlSetting: {
+    table: 'institutional_arl_settings',
+    fields: {
+      id: 'id',
+      entityName: 'entity_name',
+      policyNumber: 'policy_number',
+      nitTomador: 'nit_tomador',
+      isActive: 'is_active',
+      validFrom: 'valid_from',
+      validUntil: 'valid_until',
+      notes: 'notes',
+      updatedById: 'updated_by_id',
+      createdAt: 'created_at',
+      updatedAt: 'updated_at',
+    },
+    dateFields: ['validFrom', 'validUntil', 'createdAt', 'updatedAt'],
+    numberFields: [],
+    defaults: {
+      id: () => crypto.randomUUID(),
+      isActive: () => true,
+      validFrom: () => new Date().toISOString(),
+      createdAt: () => new Date().toISOString(),
+      updatedAt: () => new Date().toISOString(),
+    },
+    relations: {
+      updatedBy: { type: 'belongsTo', targetModel: 'user', foreignKey: 'updatedById' },
+      practices: { type: 'hasMany', targetModel: 'practice', foreignKey: 'arlSettingId' },
+    },
+  },
 };
 
 const fallbackPracticeTransfers: Map<string, Record<string, any>> = new Map();
@@ -779,6 +858,8 @@ const fallbackPracticeState: Map<string, { transferStatus?: string | null; curre
 const fallbackStudentSkillProfiles: Map<string, Record<string, any>> = new Map();
 const fallbackAgreementPrerequisites: Map<string, Record<string, any>> = new Map();
 const fallbackAgreementState: Map<string, Record<string, any>> = new Map();
+const fallbackUfpsSyncLogs: Map<string, Record<string, any>> = new Map();
+const fallbackInstitutionalArlSettings: Map<string, Record<string, any>> = new Map();
 
 function getReverseFields(schema: ModelSchema): Record<string, string> {
   const rev: Record<string, string> = {};
@@ -1200,6 +1281,112 @@ async function supabaseFetch(
     const pgCode = json?.code || String(res.status);
     const msg = json?.message || json?.error || `Supabase error (${res.status})`;
     const details = json?.details || '';
+
+    // Fallback resiliente para HU23 si la tabla ufps_sync_logs aún no se ha migrado en la nube
+    if (table === 'ufps_sync_logs' && (res.status === 404 || pgCode === 'PGRST205' || pgCode === '42P01')) {
+      const method = options.method || 'GET';
+      if (method === 'GET') {
+        return Array.from(fallbackUfpsSyncLogs.values());
+      } else if (method === 'POST' && options.body) {
+        const row = {
+          id: options.body.id || crypto.randomUUID(),
+          ...options.body,
+          started_at: options.body.started_at || new Date().toISOString(),
+        };
+        fallbackUfpsSyncLogs.set(row.id, row);
+        return [row];
+      } else if (method === 'PATCH' && options.body && options.query) {
+        const idMatch = options.query.match(/id=eq\.([^&]+)/);
+        const targetId = idMatch ? decodeURIComponent(idMatch[1]) : null;
+        if (targetId && fallbackUfpsSyncLogs.has(targetId)) {
+          const updated = { ...fallbackUfpsSyncLogs.get(targetId)!, ...options.body };
+          fallbackUfpsSyncLogs.set(targetId, updated);
+          return [updated];
+        }
+        return [];
+      } else if (method === 'DELETE' && options.query) {
+        const idMatch = options.query.match(/id=eq\.([^&]+)/);
+        const targetId = idMatch ? decodeURIComponent(idMatch[1]) : null;
+        if (targetId) fallbackUfpsSyncLogs.delete(targetId);
+        return [];
+      }
+    }
+
+    // Fallback resiliente para HU17 si la tabla institutional_arl_settings aún no se ha migrado en la nube
+    if (table === 'institutional_arl_settings' && (res.status === 404 || pgCode === 'PGRST205' || pgCode === '42P01')) {
+      const method = options.method || 'GET';
+      if (method === 'GET') {
+        return Array.from(fallbackInstitutionalArlSettings.values());
+      } else if (method === 'POST' && options.body) {
+        const row = {
+          id: options.body.id || crypto.randomUUID(),
+          entity_name: options.body.entity_name,
+          policy_number: options.body.policy_number,
+          nit_tomador: options.body.nit_tomador,
+          is_active: options.body.is_active ?? true,
+          valid_from: options.body.valid_from || new Date().toISOString(),
+          valid_until: options.body.valid_until ?? null,
+          notes: options.body.notes ?? null,
+          updated_by_id: options.body.updated_by_id ?? null,
+          created_at: options.body.created_at || new Date().toISOString(),
+          updated_at: options.body.updated_at || new Date().toISOString(),
+        };
+        fallbackInstitutionalArlSettings.set(row.id, row);
+        return [row];
+      } else if (method === 'PATCH' && options.body && options.query) {
+        const idMatch = options.query.match(/id=eq\.([^&]+)/);
+        const targetId = idMatch ? decodeURIComponent(idMatch[1]) : null;
+        if (targetId && fallbackInstitutionalArlSettings.has(targetId)) {
+          const updated = {
+            ...fallbackInstitutionalArlSettings.get(targetId)!,
+            ...options.body,
+            updated_at: new Date().toISOString(),
+          };
+          fallbackInstitutionalArlSettings.set(targetId, updated);
+          return [updated];
+        }
+        return [];
+      } else if (method === 'DELETE' && options.query) {
+        const idMatch = options.query.match(/id=eq\.([^&]+)/);
+        const targetId = idMatch ? decodeURIComponent(idMatch[1]) : null;
+        if (targetId) fallbackInstitutionalArlSettings.delete(targetId);
+        return [];
+      }
+    }
+
+    // Fallback resiliente si las columnas nuevas de HU23 en users aún no se han migrado en la nube
+    if (table === 'users' && options.body && pgCode === 'PGRST204') {
+      const sanitizedUserBody = { ...options.body };
+      const hadNewCols =
+        'enrolled_period' in sanitizedUserBody ||
+        'is_practice_eligible' in sanitizedUserBody ||
+        'last_ufps_sync_at' in sanitizedUserBody;
+      if (hadNewCols) {
+        delete sanitizedUserBody.enrolled_period;
+        delete sanitizedUserBody.is_practice_eligible;
+        delete sanitizedUserBody.last_ufps_sync_at;
+        return supabaseFetch(table, { ...options, body: sanitizedUserBody });
+      }
+    }
+
+    // Fallback resiliente si las columnas nuevas de HU17 en practices aún no se han migrado en la nube
+    if (table === 'practices' && options.body && pgCode === 'PGRST204') {
+      const sanitizedPracticeBody = { ...options.body };
+      const hadArlCols =
+        'arl_coverage_mode' in sanitizedPracticeBody ||
+        'arl_entity_name' in sanitizedPracticeBody ||
+        'arl_policy_number' in sanitizedPracticeBody ||
+        'arl_nit_tomador' in sanitizedPracticeBody ||
+        'arl_setting_id' in sanitizedPracticeBody;
+      if (hadArlCols) {
+        delete sanitizedPracticeBody.arl_coverage_mode;
+        delete sanitizedPracticeBody.arl_entity_name;
+        delete sanitizedPracticeBody.arl_policy_number;
+        delete sanitizedPracticeBody.arl_nit_tomador;
+        delete sanitizedPracticeBody.arl_setting_id;
+        return supabaseFetch(table, { ...options, body: sanitizedPracticeBody });
+      }
+    }
 
     // Fallback resiliente para HU20 si la tabla practice_transfers o la columna transfer_status aún no se ha migrado en la nube
     if (table === 'practice_transfers' && (res.status === 404 || pgCode === 'PGRST205' || pgCode === '42P01')) {

@@ -1213,4 +1213,87 @@ VALUES (
     ARRAY['Español (Nativo)', 'Inglés (B2)']
 ) ON CONFLICT ("user_id") DO NOTHING;
 
+-- ==============================================================================
+-- 12. HU17: PARAMETRIZACIÓN INSTITUCIONAL DE ARL PREDETERMINADA (POSITIVA UFPS)
+-- Entidad BD: institutional_arl_settings + columnas snapshot en practices
+-- ==============================================================================
+
+CREATE TABLE IF NOT EXISTS "institutional_arl_settings" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "entity_name" VARCHAR(255) NOT NULL,
+    "policy_number" VARCHAR(100) NOT NULL,
+    "nit_tomador" VARCHAR(50) NOT NULL,
+    "is_active" BOOLEAN NOT NULL DEFAULT TRUE,
+    "valid_from" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    "valid_until" TIMESTAMPTZ,
+    "notes" TEXT,
+    "updated_by_id" UUID REFERENCES "users"("id") ON DELETE SET NULL,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS "idx_institutional_arl_settings_active" ON "institutional_arl_settings"("is_active");
+CREATE INDEX IF NOT EXISTS "idx_institutional_arl_settings_dates" ON "institutional_arl_settings"("valid_from", "valid_until");
+
+DO $$ BEGIN
+    CREATE TRIGGER update_institutional_arl_settings_updated_at BEFORE UPDATE ON "institutional_arl_settings"
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+ALTER TABLE "practices"
+    ADD COLUMN IF NOT EXISTS "arl_coverage_mode" VARCHAR(50) NOT NULL DEFAULT 'INSTITUCIONAL_UFPS',
+    ADD COLUMN IF NOT EXISTS "arl_entity_name" VARCHAR(255),
+    ADD COLUMN IF NOT EXISTS "arl_policy_number" VARCHAR(100),
+    ADD COLUMN IF NOT EXISTS "arl_nit_tomador" VARCHAR(50),
+    ADD COLUMN IF NOT EXISTS "arl_setting_id" UUID REFERENCES "institutional_arl_settings"("id") ON DELETE SET NULL;
+
+INSERT INTO "institutional_arl_settings" (
+    "id", "entity_name", "policy_number", "nit_tomador", "is_active", "valid_from", "valid_until", "notes", "updated_by_id"
+) VALUES (
+    '91111111-1111-1111-1111-111111111111',
+    'Positiva Compañía de Seguros / UFPS',
+    'POL-UFPS-2026-001',
+    '890500622-6',
+    TRUE,
+    '2026-01-01 00:00:00+00',
+    '2026-12-31 23:59:59+00',
+    'Convenio marco institucional vigente UFPS - Positiva ARL',
+    'c1111111-1111-1111-1111-111111111111'
+) ON CONFLICT ("id") DO NOTHING;
+
+-- ==============================================================================
+-- 13. HU23: INTEGRACIÓN Y SINCRONIZACIÓN SEMESTRAL CON SERVIDOR CENTRAL UFPS
+-- Entidad BD: ufps_sync_logs + columnas de homologación en users
+-- ==============================================================================
+
+ALTER TABLE "users"
+    ADD COLUMN IF NOT EXISTS "enrolled_period" VARCHAR(50),
+    ADD COLUMN IF NOT EXISTS "is_practice_eligible" BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS "last_ufps_sync_at" TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS "ufps_sync_logs" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "sync_type" VARCHAR(50) NOT NULL,
+    "trigger_mode" VARCHAR(50) NOT NULL DEFAULT 'MANUAL',
+    "academic_period" VARCHAR(50),
+    "status" VARCHAR(50) NOT NULL,
+    "total_received" INT NOT NULL DEFAULT 0,
+    "created_count" INT NOT NULL DEFAULT 0,
+    "updated_count" INT NOT NULL DEFAULT 0,
+    "skipped_count" INT NOT NULL DEFAULT 0,
+    "error_count" INT NOT NULL DEFAULT 0,
+    "eligible_count" INT NOT NULL DEFAULT 0,
+    "error_details" JSONB,
+    "summary_metadata" JSONB,
+    "triggered_by_id" UUID REFERENCES "users"("id") ON DELETE SET NULL,
+    "started_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    "finished_at" TIMESTAMPTZ,
+    "duration_ms" INT
+);
+
+CREATE INDEX IF NOT EXISTS "idx_ufps_sync_logs_type" ON "ufps_sync_logs"("sync_type");
+CREATE INDEX IF NOT EXISTS "idx_ufps_sync_logs_status" ON "ufps_sync_logs"("status");
+CREATE INDEX IF NOT EXISTS "idx_ufps_sync_logs_started_at" ON "ufps_sync_logs"("started_at");
+
+
 

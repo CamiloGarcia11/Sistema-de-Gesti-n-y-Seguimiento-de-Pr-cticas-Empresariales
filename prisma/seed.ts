@@ -25,8 +25,8 @@ async function main() {
   await prisma.company.deleteMany();
   await prisma.studyPlan.deleteMany();
   await prisma.academicPeriod.deleteMany();
-  await prisma.institutionalArlSetting.deleteMany();
-  await prisma.studyPlan.deleteMany();
+  await (prisma as any).ufpsSyncLog?.deleteMany?.().catch(() => {});
+  await (prisma as any).institutionalArlSetting?.deleteMany?.().catch(() => {});
 
   const passwordHash = await bcrypt.hash('Password123!', 10);
   await prisma.studyPlan.create({

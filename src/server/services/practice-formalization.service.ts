@@ -24,11 +24,9 @@ import {
   companyRepository,
 } from '@/server/repositories/company.repository';
 import { getInstitutionalArlService } from '@/server/services/institutional-arl.service';
+import { AgreementRepository } from '@/server/repositories/agreement.repository';
 import {
   ArlCoverageMode,
-  AgreementRepository,
-} from '@/server/repositories/agreement.repository';
-import {
   AuthenticatedUser,
   FormalizePracticeDTO,
   FormalizePracticeResponseDTO,

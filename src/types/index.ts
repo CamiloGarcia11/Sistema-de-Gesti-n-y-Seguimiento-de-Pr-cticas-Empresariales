@@ -1764,6 +1764,9 @@ export interface BulkVisualAssignmentResultDTO {
   };
   atomicTransaction: boolean;
   message: string;
+}
+
+// ==============================================================================
 // HU23: INTEGRACIÓN Y SINCRONIZACIÓN SEMESTRAL CON SERVIDOR CENTRAL UFPS
 // ==============================================================================
 
@@ -1867,6 +1870,9 @@ export interface UfpsIntegrationStatusResponseDTO {
   lastSuccessfulSync: UfpsSyncLogDTO | null;
   lastSync: UfpsSyncLogDTO | null;
   recentLogs: UfpsSyncLogDTO[];
+}
+
+// ==============================================================================
 // HU17: PARAMETRIZACIÓN INSTITUCIONAL DE ARL PREDETERMINADA (POSITIVA UFPS)
 // ==============================================================================
 
@@ -1883,6 +1889,25 @@ export interface InstitutionalArlSettingDTO {
   notes: string | null;
   updatedById: string | null;
   updatedByName?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpdateInstitutionalArlDTO {
+  entityName: string;
+  policyNumber: string;
+  nitTomador: string;
+  validFrom?: string | Date;
+  validUntil?: string | Date | null;
+  notes?: string | null;
+}
+
+export interface InstitutionalArlResponseDTO {
+  active: InstitutionalArlSettingDTO;
+  history: InstitutionalArlSettingDTO[];
+  isDefaultFallback: boolean;
+}
+
 // ------------------------------------------------------------------------------
 // DTOs de Prerrequisitos Documentales y Revisión Jurídica UFPS de Convenios
 // ------------------------------------------------------------------------------
@@ -1966,19 +1991,6 @@ export interface AgreementResponseDTO {
   updatedAt: string;
 }
 
-export interface UpdateInstitutionalArlDTO {
-  entityName: string;
-  policyNumber: string;
-  nitTomador: string;
-  validFrom?: string | Date;
-  validUntil?: string | Date | null;
-  notes?: string | null;
-}
-
-export interface InstitutionalArlResponseDTO {
-  active: InstitutionalArlSettingDTO;
-  history: InstitutionalArlSettingDTO[];
-  isDefaultFallback: boolean;
 export interface CreateAgreementDTO {
   companyId: string;
   agreementNumber?: string;
