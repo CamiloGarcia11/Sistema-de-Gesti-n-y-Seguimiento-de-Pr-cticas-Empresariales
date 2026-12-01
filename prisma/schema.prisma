@@ -162,6 +162,7 @@ model User {
   tutorAssignmentsCreated TutorAssignment[]       @relation("TutorAssignmentCreator")
   academicPeriodsCreated  AcademicPeriod[]        @relation("AcademicPeriodCreator")
   transfersApproved       PracticeTransfer[]      @relation("TransferApprover")
+  skillProfile            StudentSkillProfile?    @relation("UserSkillProfile")
   ufpsSyncTriggered       UfpsSyncLog[]           @relation("UfpsSyncTrigger")
   academicPeriodsCreated   AcademicPeriod[]          @relation("AcademicPeriodCreator")
   transfersApproved        PracticeTransfer[]        @relation("TransferApprover")
@@ -687,6 +688,24 @@ model AcademicPeriod {
 }
 
 // ------------------------------------------------------------------------------
+// HU22: PANEL INTERACTIVO DE ASIGNACIÓN VISUAL (SKILLS TÉCNICAS/HUMANAS Y CUPO MÁX. 3)
+// Entidad BD: student_skill_profiles (Restricción SQL: COUNT(practices) <= 3 por company_id activo)
+// ------------------------------------------------------------------------------
+
+model StudentSkillProfile {
+  id              String   @id @default(uuid())
+  userId          String   @unique @map("user_id")
+  technicalSkills String[] @default([]) @map("technical_skills")
+  softSkills      String[] @default([]) @map("soft_skills")
+  languages       String[] @default([])
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // Relaciones
+  user User @relation("UserSkillProfile", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("student_skill_profiles")
 // HU23: INTEGRACIÓN Y SINCRONIZACIÓN SEMESTRAL CON SERVIDOR CENTRAL UFPS
 // Entidad BD: ufps_sync_logs
 // ------------------------------------------------------------------------------

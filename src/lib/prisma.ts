@@ -123,6 +123,7 @@ const MODEL_SCHEMAS: Record<string, ModelSchema> = {
       tutorPractices: { type: 'hasMany', targetModel: 'practice', foreignKey: 'tutorId' },
       directorPractices: { type: 'hasMany', targetModel: 'practice', foreignKey: 'directorId' },
       applications: { type: 'hasMany', targetModel: 'application', foreignKey: 'studentId' },
+      skillProfile: { type: 'hasOne', targetModel: 'studentSkillProfile', foreignKey: 'userId' },
     },
   },
   studyPlan: {
@@ -746,10 +747,36 @@ const MODEL_SCHEMAS: Record<string, ModelSchema> = {
       approvedBy: { type: 'belongsTo', targetModel: 'user', foreignKey: 'approvedById' },
     },
   },
+  studentSkillProfile: {
+    table: 'student_skill_profiles',
+    fields: {
+      id: 'id',
+      userId: 'user_id',
+      technicalSkills: 'technical_skills',
+      softSkills: 'soft_skills',
+      languages: 'languages',
+      createdAt: 'created_at',
+      updatedAt: 'updated_at',
+    },
+    dateFields: ['createdAt', 'updatedAt'],
+    numberFields: [],
+    defaults: {
+      id: () => crypto.randomUUID(),
+      technicalSkills: () => [],
+      softSkills: () => [],
+      languages: () => [],
+      createdAt: () => new Date().toISOString(),
+      updatedAt: () => new Date().toISOString(),
+    },
+    relations: {
+      user: { type: 'belongsTo', targetModel: 'user', foreignKey: 'userId' },
+    },
+  },
 };
 
 const fallbackPracticeTransfers: Map<string, Record<string, any>> = new Map();
 const fallbackPracticeState: Map<string, { transferStatus?: string | null; currentStatus?: string }> = new Map();
+const fallbackStudentSkillProfiles: Map<string, Record<string, any>> = new Map();
 const fallbackAgreementPrerequisites: Map<string, Record<string, any>> = new Map();
 const fallbackAgreementState: Map<string, Record<string, any>> = new Map();
 
@@ -1206,6 +1233,50 @@ async function supabaseFetch(
         const idMatch = options.query.match(/id=eq\.([^&]+)/);
         const targetId = idMatch ? decodeURIComponent(idMatch[1]) : null;
         if (targetId) fallbackPracticeTransfers.delete(targetId);
+        return [];
+      }
+    }
+
+    // Fallback resiliente para HU22 si la tabla student_skill_profiles aún no se ha migrado en la nube
+    if (table === 'student_skill_profiles' && (res.status === 404 || pgCode === 'PGRST205' || pgCode === '42P01')) {
+      const method = options.method || 'GET';
+      if (method === 'GET') {
+        const userIdMatch = options.query?.match(/user_id=eq\.([^&]+)/);
+        const all = Array.from(fallbackStudentSkillProfiles.values());
+        if (userIdMatch) {
+          const uid = decodeURIComponent(userIdMatch[1]);
+          return all.filter((r) => r.user_id === uid);
+        }
+        return all;
+      } else if (method === 'POST' && options.body) {
+        const row = {
+          id: options.body.id || crypto.randomUUID(),
+          user_id: options.body.user_id,
+          technical_skills: Array.isArray(options.body.technical_skills) ? options.body.technical_skills : [],
+          soft_skills: Array.isArray(options.body.soft_skills) ? options.body.soft_skills : [],
+          languages: Array.isArray(options.body.languages) ? options.body.languages : [],
+          created_at: options.body.created_at || new Date().toISOString(),
+          updated_at: options.body.updated_at || new Date().toISOString(),
+        };
+        fallbackStudentSkillProfiles.set(row.id, row);
+        return [row];
+      } else if (method === 'PATCH' && options.body && options.query) {
+        const idMatch = options.query.match(/id=eq\.([^&]+)/);
+        const targetId = idMatch ? decodeURIComponent(idMatch[1]) : null;
+        if (targetId && fallbackStudentSkillProfiles.has(targetId)) {
+          const updated = {
+            ...fallbackStudentSkillProfiles.get(targetId)!,
+            ...options.body,
+            updated_at: new Date().toISOString(),
+          };
+          fallbackStudentSkillProfiles.set(targetId, updated);
+          return [updated];
+        }
+        return [];
+      } else if (method === 'DELETE' && options.query) {
+        const idMatch = options.query.match(/id=eq\.([^&]+)/);
+        const targetId = idMatch ? decodeURIComponent(idMatch[1]) : null;
+        if (targetId) fallbackStudentSkillProfiles.delete(targetId);
         return [];
       }
     }

@@ -17,6 +17,7 @@ import {
   FileText,
   ClipboardCheck,
   ArrowRightLeft,
+  SlidersHorizontal,
   Scale,
 } from 'lucide-react';
 import { UserResponseDTO } from '@/types';
@@ -155,6 +156,16 @@ export default function Navbar({ currentUser, onLogout }: NavbarProps) {
                 >
                   <Shield className="w-3.5 h-3.5 text-red-700" />
                   <span>Liquidación (HU15)</span>
+                </Link>
+              )}
+
+              {(currentUser.role === 'DIRECTOR_PROGRAMA' || currentUser.role === 'ADMIN') && (
+                <Link
+                  href="/practicas/asignacion-visual"
+                  className="px-3 py-1.5 text-xs font-bold text-gray-700 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors flex items-center gap-1.5"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-red-700" />
+                  <span>Asignación Visual (HU22)</span>
                 </Link>
               )}
 
