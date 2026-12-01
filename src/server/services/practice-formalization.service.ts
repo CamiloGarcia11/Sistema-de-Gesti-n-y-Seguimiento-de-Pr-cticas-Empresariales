@@ -23,7 +23,9 @@ import {
   CompanyRepository,
   companyRepository,
 } from '@/server/repositories/company.repository';
+import { getInstitutionalArlService } from '@/server/services/institutional-arl.service';
 import {
+  ArlCoverageMode,
   AuthenticatedUser,
   FormalizePracticeDTO,
   FormalizePracticeResponseDTO,
@@ -570,6 +572,39 @@ export class PracticeFormalizationService {
       ]) as Prisma.InputJsonValue;
 
     try {
+      // 8.5 HU17: Resolver cobertura ARL (Por defecto Institucional UFPS o Excepción Empresa Receptora)
+      const arlCoverageMode: ArlCoverageMode =
+        dto.arlCoverageMode === 'EMPRESA_RECEPTORA' ? 'EMPRESA_RECEPTORA' : 'INSTITUCIONAL_UFPS';
+
+      let resolvedArlEntityName: string;
+      let resolvedArlPolicyNumber: string | null;
+      let resolvedArlNitTomador: string | null;
+      let resolvedArlSettingId: string | null = null;
+
+      if (arlCoverageMode === 'EMPRESA_RECEPTORA') {
+        const companyArlEntity = (dto.arlEntityName ?? '').trim();
+        if (companyArlEntity.length < 2) {
+          throw new PracticeFormalizationError(
+            'Debe indicar la entidad aseguradora particular (ej. Sura, Colmena, Bolívar) cuando la ARL está a cargo de la empresa receptora.',
+            'MISSING_COMPANY_ARL_ENTITY',
+            400,
+            'arlEntityName'
+          );
+        }
+        resolvedArlEntityName = companyArlEntity;
+        resolvedArlPolicyNumber = dto.arlPolicyNumber?.trim() || null;
+        resolvedArlNitTomador = dto.arlNitTomador?.trim() || null;
+      } else {
+        const institutionalArl = await getInstitutionalArlService().getActiveDefaultPolicy();
+        resolvedArlEntityName = dto.arlEntityName?.trim() || institutionalArl.entityName;
+        resolvedArlPolicyNumber = dto.arlPolicyNumber?.trim() || institutionalArl.policyNumber;
+        resolvedArlNitTomador = dto.arlNitTomador?.trim() || institutionalArl.nitTomador;
+        resolvedArlSettingId =
+          institutionalArl.id && institutionalArl.id !== 'default-positiva-ufps-2026'
+            ? institutionalArl.id
+            : null;
+      }
+
       // 9. Criterio 1: Crear o actualizar el registro en practicas_formativas con estado "Formalizada" y fecha oficial de inicio
       const saved = await this.practiceRepo.saveFormalizedPractice({
         practiceId: existingPractice?.id,
@@ -592,6 +627,11 @@ export class PracticeFormalizationService {
         arlSupportUrl: dto.arlSupportUrl ?? existingPractice?.arlSupportUrl ?? null,
         presentationLetterUrl:
           dto.presentationLetterUrl ?? existingPractice?.presentationLetterUrl ?? null,
+        arlCoverageMode,
+        arlEntityName: resolvedArlEntityName,
+        arlPolicyNumber: resolvedArlPolicyNumber,
+        arlNitTomador: resolvedArlNitTomador,
+        arlSettingId: resolvedArlSettingId,
         notes: dto.notes ?? dto.observaciones,
         workPlanData: {
           id: existingWorkPlan?.id || requestedWorkPlanId || undefined,
@@ -688,6 +728,14 @@ export class PracticeFormalizationService {
             }
           : undefined,
         isNew: saved.isNew,
+        arlCoverage: {
+          mode: arlCoverageMode,
+          entityName: resolvedArlEntityName,
+          policyNumber: resolvedArlPolicyNumber,
+          nitTomador: resolvedArlNitTomador,
+          settingId: resolvedArlSettingId,
+          isInstitutionalDefault: arlCoverageMode === 'INSTITUCIONAL_UFPS',
+        },
         message: `Práctica empresarial formalizada exitosamente con estado '${targetDomainStatus}' y fecha oficial de inicio ${finalizedStartDate.toISOString()}.`,
         createdAt: p.createdAt || formalizedTimestamp,
         updatedAt: p.updatedAt || formalizedTimestamp,
@@ -885,6 +933,21 @@ export class PracticeFormalizationService {
             : 'Supervisor Empresarial',
         companyId: t.companyId,
       })),
+      arlCoverage: await (async () => {
+        const institutionalDefault = await getInstitutionalArlService().getActiveDefaultPolicy();
+        const pAny = practice as any;
+        const mode: ArlCoverageMode =
+          pAny.arlCoverageMode === 'EMPRESA_RECEPTORA' ? 'EMPRESA_RECEPTORA' : 'INSTITUCIONAL_UFPS';
+        return {
+          mode,
+          entityName: pAny.arlEntityName || institutionalDefault.entityName,
+          policyNumber: pAny.arlPolicyNumber || institutionalDefault.policyNumber,
+          nitTomador: pAny.arlNitTomador || institutionalDefault.nitTomador,
+          settingId: pAny.arlSettingId || institutionalDefault.id,
+          isInstitutionalDefault: mode === 'INSTITUCIONAL_UFPS',
+          institutionalDefault,
+        };
+      })(),
     };
   }
 }

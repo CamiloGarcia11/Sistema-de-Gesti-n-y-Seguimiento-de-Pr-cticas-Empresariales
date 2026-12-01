@@ -32,6 +32,7 @@
     "test:liquidar": "npx tsx tests/hu-liquidacion-practica.test.ts",
     "test:cu15": "npx tsx tests/hu-liquidacion-practica.test.ts",
     "test:arl": "npx tsx tests/hu-alertas-arl.test.ts",
+    "test:hu17": "npx tsx tests/hu17-arl-institucional.test.ts",
     "test:hu20": "npx tsx tests/hu20-traslado-practicante.test.ts",
     "test:traslado": "npx tsx tests/hu20-traslado-practicante.test.ts",
     "test:qa": "npx tsx tests/qa-master-runner.test.ts",

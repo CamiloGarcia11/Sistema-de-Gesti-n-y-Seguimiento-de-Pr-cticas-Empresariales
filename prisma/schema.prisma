@@ -153,8 +153,9 @@ model User {
   evaluationAuditEvents  EvaluationAudit[]       @relation("EvaluationAuditActor")
   tutorAssignments        TutorAssignment[]       @relation("AssignedTutor")
   tutorAssignmentsCreated TutorAssignment[]       @relation("TutorAssignmentCreator")
-  academicPeriodsCreated  AcademicPeriod[]        @relation("AcademicPeriodCreator")
-  transfersApproved       PracticeTransfer[]      @relation("TransferApprover")
+  academicPeriodsCreated   AcademicPeriod[]          @relation("AcademicPeriodCreator")
+  transfersApproved        PracticeTransfer[]        @relation("TransferApprover")
+  institutionalArlUpdates  InstitutionalArlSetting[] @relation("InstitutionalArlUpdater")
 
   @@index([email])
   @@index([role])
@@ -275,10 +276,15 @@ model Practice {
   currentStatus  PracticeStatus @default(ASPIRANTE) @map("current_status")
   transferStatus String?        @map("transfer_status")
 
-  // Soporte de ARL y Formalización (RN-06)
+  // Soporte de ARL y Formalización (RN-06 & HU17 Snapshot Histórico)
   arlSupportUrl    String?   @map("arl_support_url")
   arlValidatedAt   DateTime? @map("arl_validated_at")
   arlValidatedById String?   @map("arl_validated_by_id")
+  arlCoverageMode  String    @default("INSTITUCIONAL_UFPS") @map("arl_coverage_mode")
+  arlEntityName    String?   @map("arl_entity_name")
+  arlPolicyNumber  String?   @map("arl_policy_number")
+  arlNitTomador    String?   @map("arl_nit_tomador")
+  arlSettingId     String?   @map("arl_setting_id")
 
   presentationLetterUrl String?   @map("presentation_letter_url")
   startDate             DateTime? @map("start_date")
@@ -298,8 +304,9 @@ model Practice {
   vacancy      Vacancy?     @relation(fields: [vacancyId], references: [id], onDelete: SetNull)
   teacher      User?        @relation("PracticeTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
   tutor        User?        @relation("PracticeTutor", fields: [tutorId], references: [id], onDelete: SetNull)
-  director     User?        @relation("PracticeDirector", fields: [directorId], references: [id], onDelete: SetNull)
-  arlValidator User?        @relation("ArlValidator", fields: [arlValidatedById], references: [id], onDelete: SetNull)
+  director     User?                    @relation("PracticeDirector", fields: [directorId], references: [id], onDelete: SetNull)
+  arlValidator User?                    @relation("ArlValidator", fields: [arlValidatedById], references: [id], onDelete: SetNull)
+  arlSetting   InstitutionalArlSetting? @relation("PracticeInstitutionalArl", fields: [arlSettingId], references: [id], onDelete: SetNull)
 
   statusHistory      PracticeStatusHistory[]
   workPlan           WorkPlan?
@@ -631,4 +638,31 @@ model AcademicPeriod {
   @@index([isActive])
   @@index([startDate, endDate])
   @@map("periodos_academicos")
+}
+
+// ------------------------------------------------------------------------------
+// HU17: PARAMETRIZACIÓN INSTITUCIONAL DE ARL PREDETERMINADA (POSITIVA UFPS)
+// Entidad BD: institutional_arl_settings
+// ------------------------------------------------------------------------------
+
+model InstitutionalArlSetting {
+  id           String    @id @default(uuid())
+  entityName   String    @map("entity_name")
+  policyNumber String    @map("policy_number")
+  nitTomador   String    @map("nit_tomador")
+  isActive     Boolean   @default(true) @map("is_active")
+  validFrom    DateTime  @default(now()) @map("valid_from")
+  validUntil   DateTime? @map("valid_until")
+  notes        String?
+  updatedById  String?   @map("updated_by_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  // Relaciones
+  updatedBy User?      @relation("InstitutionalArlUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+  practices Practice[] @relation("PracticeInstitutionalArl")
+
+  @@index([isActive])
+  @@index([validFrom, validUntil])
+  @@map("institutional_arl_settings")
 }

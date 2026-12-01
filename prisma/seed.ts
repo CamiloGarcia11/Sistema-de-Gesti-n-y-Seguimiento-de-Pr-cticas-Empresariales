@@ -24,6 +24,7 @@ async function main() {
   await prisma.company.deleteMany();
   await prisma.studyPlan.deleteMany();
   await prisma.academicPeriod.deleteMany();
+  await prisma.institutionalArlSetting.deleteMany();
   await prisma.studyPlan.deleteMany();
 
   const passwordHash = await bcrypt.hash('Password123!', 10);
@@ -220,6 +221,21 @@ async function main() {
   });
 
   console.log(`✅ Práctica de prueba creada con ID: ${practice.id} (Estado: ${practice.currentStatus})`);
+
+  // 7. Configuración institucional predeterminada de ARL (HU17)
+  await prisma.institutionalArlSetting.create({
+    data: {
+      entityName: 'Positiva Compañía de Seguros / UFPS',
+      policyNumber: 'POL-UFPS-2026-001',
+      nitTomador: '890500622-6',
+      isActive: true,
+      validFrom: new Date('2026-01-01T00:00:00.000Z'),
+      validUntil: new Date('2026-12-31T23:59:59.000Z'),
+      notes: 'Convenio marco institucional vigente UFPS - Positiva ARL',
+      updatedById: admin.id,
+    },
+  });
+  console.log('✅ Configuración institucional ARL predeterminada (Positiva UFPS) creada.');
   console.log('🚀 Semilla completada exitosamente.');
 }
 
