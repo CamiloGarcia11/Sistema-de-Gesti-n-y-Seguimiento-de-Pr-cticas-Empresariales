@@ -13,6 +13,7 @@
     "prisma:seed": "npx tsx prisma/seed.ts",
     "prisma:studio": "npx prisma studio",
     "db:check": "npx tsx scripts/test-db-connection.ts",
+    "smoke:test": "node deploy/scripts/smoke-test.mjs",
     "test": "npm run test:all",
     "test:hu01": "npx tsx tests/hu01-user-management.test.ts",
     "test:cu01": "npx tsx tests/cu01-authentication.test.ts",

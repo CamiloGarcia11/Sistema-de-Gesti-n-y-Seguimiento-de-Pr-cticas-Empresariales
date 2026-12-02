@@ -254,7 +254,7 @@ export class UniversityRepresentativeService {
     if (input.positionTitle !== undefined) data.positionTitle = requiredText(input.positionTitle, 'positionTitle', 'El cargo', 200);
     if (input.resolutionNumber !== undefined) data.resolutionNumber = requiredText(input.resolutionNumber, 'resolutionNumber', 'El acto de designación', 100);
     if (input.supportDocumentUrl !== undefined) data.supportDocumentUrl = parseSupportDocument(input.supportDocumentUrl);
-    if (input.startDate !== undefined) data.startDate = parseDate(input.startDate, 'startDate', 'La fecha de inicio');
+    if (input.startDate !== undefined) data.startDate = parseDate(input.startDate, 'startDate', 'La fecha de inicio') ?? undefined;
     if (input.endDate !== undefined) data.endDate = parseDate(input.endDate, 'endDate', 'La fecha fin', true);
     if (input.isActive !== undefined) data.isActive = parseBoolean(input.isActive, 'isActive', 'El estado activo', false);
     if (input.isPrimary !== undefined) {

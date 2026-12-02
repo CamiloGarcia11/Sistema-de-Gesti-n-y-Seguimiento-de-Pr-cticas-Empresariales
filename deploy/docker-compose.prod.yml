@@ -1,0 +1,63 @@
+# ==============================================================================
+# SIGETRAP - Docker Compose de Producción para Servidores UFPS
+# Uso: docker compose -f deploy/docker-compose.prod.yml --env-file .env up -d --build
+# ==============================================================================
+
+services:
+  sigetrap-web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: sigetrap-web
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+    networks:
+      - sigetrap_net
+
+  # Base de datos PostgreSQL local opcional (activar con --profile local-db
+  # si TI UFPS aloja la base en el mismo servidor en lugar de instancia dedicada)
+  sigetrap-db:
+    image: postgres:16-alpine
+    container_name: sigetrap-postgres
+    profiles: ["local-db"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sigetrap}
+      POSTGRES_USER: ${POSTGRES_USER:-sigetrap_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD en .env}
+    volumes:
+      - sigetrap_pgdata:/var/lib/postgresql/data
+      - ../database/supabase_schema_and_seed.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sigetrap_user} -d ${POSTGRES_DB:-sigetrap}"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sigetrap_net
+
+volumes:
+  sigetrap_pgdata:
+
+networks:
+  sigetrap_net:
+    driver: bridge

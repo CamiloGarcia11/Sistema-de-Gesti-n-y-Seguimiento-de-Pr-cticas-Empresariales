@@ -20,7 +20,7 @@ export async function GET(
     const encodedName = encodeURIComponent(file.originalName).replace(/['()*]/g, (character) =>
       `%${character.charCodeAt(0).toString(16).toUpperCase()}`
     );
-    return new NextResponse(file.content, {
+    return new NextResponse(Buffer.from(file.content), {
       status: 200,
       headers: {
         'Content-Type': file.mimeType,

@@ -1,123 +1,86 @@
-# SIGETRAP - Sistema de Gestión, Trazabilidad y Seguimiento de Prácticas Empresariales
+# SIGETRAP — Sistema de Gestión, Trazabilidad y Seguimiento de Prácticas Empresariales
 
-Sistema Web para la Gestión, Trazabilidad y Seguimiento de Prácticas Empresariales del Programa de Ingeniería de Sistemas. Diseñado bajo una **arquitectura basada en máquina de estados e inmutabilidad de ciclo de vida**, con desacoplamiento estricto en 3 capas.
+Sistema Web institucional del Programa de Ingeniería de Sistemas de la **Universidad Francisco de Paula Santander (UFPS)**. Diseñado bajo una **arquitectura en 3 capas** con máquina de estados, auditoría inmutable y control de acceso basado en roles (**RBAC**).
+
+- **Entorno en producción (nube):** [https://sigetrap.vercel.app](https://sigetrap.vercel.app)
+- **Release oficial:** `v1.0.0`
+- **Documentación oficial (`docs/entregables/`):**
+  - [Manual de Usuario Final por Perfiles (PDF)](docs/entregables/Manual_Usuario_Sistema_Practicas.pdf)
+  - [Manual Técnico y de Despliegue UFPS (PDF)](docs/entregables/Manual_Tecnico_y_Despliegue.pdf)
+  - [Acta Formal de Entrega Final (PDF)](docs/entregables/Acta_de_Entrega_Final.pdf)
+- **Kit de despliegue en servidores UFPS:** [`deploy/README.md`](deploy/README.md) (`Dockerfile`, `docker-compose.prod.yml`, `nginx-sigetrap.conf`, `ecosystem.config.cjs`, scripts de respaldo/restauración y smoke testing).
 
 ---
 
-## 🏛️ 1. Arquitectura en 3 Capas (`src/server`)
+## 1. Arquitectura en 3 Capas (`src/`)
 
-```
+```text
 src/
 ├── app/
-│   ├── api/
-│   │   └── practices/
-│   │       ├── [id]/
-│   │       │   ├── route.ts                 # GET: Consulta y trazabilidad completa
-│   │       │   └── transition/
-│   │       │       └── route.ts             # POST: Transición de estado (Route Handler)
-│   ├── globals.css
-│   ├── layout.tsx
-│   └── page.tsx
+│   ├── api/v1/                 # 77+ Route Handlers REST (/health, /auth, /vacantes, /practicas, /asignaciones, /admin, /reportes...)
+│   └── ...                     # 21 vistas App Router responsivas con Navbar agrupada por rol
+├── components/
+│   └── Navbar.tsx              # Barra de navegación institucional centrada y adaptable por rol RBAC
 ├── lib/
-│   ├── auth.ts                              # Hashing (BCrypt), JWT y Guardias RBAC
-│   └── prisma.ts                            # Singleton seguro de PrismaClient
+│   ├── auth.ts                 # Hashing BCrypt, firma/verificación JWT y guardias RBAC
+│   ├── prisma.ts               # Singleton resiliente de PrismaClient
+│   └── reportes/               # Caché, constantes y guardias del dashboard analítico
+├── middleware.ts               # Protección de rutas privadas y validación de sesión/estado
 ├── server/
-│   ├── repositories/                        # Capa de Acceso a Datos (Prisma)
-│   │   ├── agreement.repository.ts          # Consultas de convenios y vigencia (RN-01)
-│   │   └── practice.repository.ts           # Mutaciones transaccionales e histórico inmutable
-│   └── services/                            # Capa de Negocio y Reglas
-│       └── practice-workflow.service.ts     # Máquina de estados y reglas RN-01 a RN-08
-└── types/
-    └── index.ts                             # Tipos y DTOs estricto en TypeScript
+│   ├── jobs/                   # Workers programados (alertas ARL y sincronización UFPS)
+│   ├── repositories/           # 16 repositorios transaccionales (25 modelos Prisma / PostgreSQL)
+│   └── services/               # 21 servicios de dominio y reglas de negocio (RN01–RN08)
+└── types/index.ts              # Contratos TypeScript y DTOs
 ```
 
 ---
 
-## 🔄 2. Máquina de Estados del Ciclo de Vida
+## 2. Ejecución Local (Desarrollo)
 
-```
-[ASPIRANTE]
-    │
-    ▼ (Postulación a vacante / Empresa con Convenio VIGENTE - RN-01)
-[POSTULADO]
-    │
-    ▼ (Director de Programa emite Oficio de Presentación - RN-02)
-[PRESENTADO_A_EMPRESA] ──(Rechazo Empresa)──► [REUBICACION_PENDIENTE]
-    │                                                    │ (Nueva postulación)
-    ▼ (Empresa acepta estudiante)                        ▼
-[ACEPTADO_ARL_PENDIENTE] ◄───────────────────────────────┘
-    │
-    ▼ (Validación obligatoria de soporte ARL por Director/Admin - RN-06)
-[ASIGNADO_FORMALMENTE]
-    │
-    ▼ (Diseño y envío de Plan de Trabajo)
-[PLAN_EN_REVISION]
-    │
-    ▼ (Aprobación Dual Concurrente: Tutor Empresarial Y Docente de Práctica - RN-07, RN-08)
-[PRACTICA_EN_EJECUCION]
-    │ (Seguimiento: Visitas académicas, Informes de avance)
-    ▼ (Cumplimiento de horas y entregas)
-[EVALUACION_PENDIENTE]
-    │ (Evaluación de desempeño de tutor y calificación docente)
-    ▼
-[FINALIZADA]
-    │ (Cierre administrativo)
-    ▼
-[CERRADA]
-```
+### 2.1 Requisitos previos
+- **Node.js 22 LTS** y **npm 10+**
+- Base de datos **PostgreSQL 16** (local o instancia Supabase)
 
----
-
-## 🛡️ 3. Reglas de Negocio Implementadas
-
-- **RN-01 (Convenio Obligatorio):** Solo empresas con convenio en estado `VIGENTE` y fecha válida pueden ofertar vacantes o aceptar prácticas.
-- **RN-02 (Oferta Empresarial):** El `DIRECTOR_PROGRAMA` (o `ADMIN`) es el único facultado para formalizar la presentación y emitir el oficio a la empresa.
-- **RN-06 (Estado Intermedio ACEPTADO_ARL_PENDIENTE):** Bloquea el inicio del plan de trabajo hasta que el soporte de ARL sea validado por el Director/Admin; al validarse, pasa a `ASIGNADO_FORMALMENTE`.
-- **RN-07 y RN-08 (Aprobación Dual Concurrente):** El plan de trabajo requiere la aprobación individual y concurrente de:
-  1. `TUTOR_EMPRESARIAL` (`tutorApproved = true`)
-  2. `DOCENTE_PRACTICA` (`teacherApproved = true`)
-  Solo con ambas aprobaciones se desbloquea el avance a `PRACTICA_EN_EJECUCION`.
-- **Auditoría e Inmutabilidad (RNF05, RNF15):** Toda mutación de estado se ejecuta dentro de `$transaction` de Prisma, generando un registro histórico inmutable en `practice_status_history` con actor, timestamps, notas y metadata de auditoría.
-
----
-
-## 🚀 4. Guía de Puesta en Marcha
-
-### 4.1. Instalación de dependencias
+### 2.2 Instalación y variables de entorno
 ```bash
 npm install
-```
-
-### 4.2. Variables de entorno
-Copia `.env.example` a `.env` y configura tu base de datos PostgreSQL / Supabase:
-```bash
 cp .env.example .env
+# Editar .env reemplazando los marcadores <...> (RN02/RN03: nunca subir secretos reales al repositorio)
 ```
 
-### 4.3. Generar cliente Prisma y aplicar migraciones
+### 2.3 Base de datos y servidor de desarrollo
 ```bash
 npx prisma generate
-npx prisma migrate dev --name init_sigetrap
-```
-
-### 4.4. Poblar datos iniciales de prueba (Seeder)
-```bash
+npx prisma migrate dev
 npm run prisma:seed
-```
-
-### 4.5. Iniciar servidor de desarrollo
-```bash
 npm run dev
 ```
 
+La aplicación quedará disponible en `http://localhost:3000`.
+
 ---
 
-## 👥 5. Usuarios de Prueba (Seed)
+## 3. Verificación, Pruebas Automatizadas y Smoke Testing
 
-| Rol | Correo | Contraseña |
-|---|---|---|
-| **DIRECTOR_PROGRAMA** | `director.sistemas@universidad.edu.co` | `Password123!` |
-| **DOCENTE_PRACTICA** | `docente.practica@universidad.edu.co` | `Password123!` |
-| **TUTOR_EMPRESARIAL** | `tutor@techinnovations.co` | `Password123!` |
-| **ESTUDIANTE** | `estudiante.practicante@universidad.edu.co` | `Password123!` |
-| **ADMIN** | `admin.sigetrap@universidad.edu.co` | `Password123!` |
+```bash
+# Validación de tipos y compilación de producción
+npx prisma validate && npx tsc --noEmit && npm run build
+
+# Suites de pruebas funcionales, integración y QA (22/22 aprobadas)
+npm run test:all
+npm run test:qa
+
+# Smoke testing post-despliegue (Criterio 4 - G3S-43)
+BASE_URL=https://sigetrap.vercel.app npm run smoke:test
+```
+
+---
+
+## 4. Despliegue en Servidores Institucionales UFPS
+
+Todos los archivos de infraestructura están preparados en [`deploy/`](deploy/):
+- **Docker Compose:** `docker compose -f deploy/docker-compose.prod.yml --env-file .env up -d --build`
+- **PM2 + Nginx HTTPS/TLS:** `deploy/ecosystem.config.cjs` y `deploy/nginx-sigetrap.conf`
+- **Respaldo y restauración PostgreSQL:** `deploy/scripts/backup-db.sh` y `deploy/scripts/restore-db.sh`
+
+Consulte el paso a paso completo (DNS, puertos, firewall, TLS y backups) en [`docs/entregables/Manual_Tecnico_y_Despliegue.pdf`](docs/entregables/Manual_Tecnico_y_Despliegue.pdf).

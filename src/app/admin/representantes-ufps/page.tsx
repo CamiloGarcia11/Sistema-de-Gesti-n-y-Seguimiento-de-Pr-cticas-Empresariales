@@ -292,9 +292,11 @@ export default function RepresentativesPage() {
                           <p className="text-[11px] text-slate-500">
                             {representative.startDate.slice(0, 10)} — {representative.endDate?.slice(0, 10) || 'sin fecha fin'}
                           </p>
-                          <a href={representative.supportDocumentUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-red-700 hover:underline">
-                            Ver documento de soporte <ExternalLink className="w-3 h-3" />
-                          </a>
+                          {representative.supportDocumentUrl && (
+                            <a href={representative.supportDocumentUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-red-700 hover:underline">
+                              Ver documento de soporte <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
                           <div className="mt-1 flex gap-1.5">
                             {representative.isPrimary && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">Principal</span>}
                             <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${representative.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
