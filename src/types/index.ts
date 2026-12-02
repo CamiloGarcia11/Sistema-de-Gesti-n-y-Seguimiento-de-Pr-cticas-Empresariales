@@ -1951,6 +1951,8 @@ export interface JuridicaHistoryEntryDTO {
 export interface AgreementResponseDTO {
   id: string;
   companyId: string;
+  universityRepresentativeId: string | null;
+  universityRepresentative: UniversityRepresentativeSnapshotDTO | null;
   agreementNumber: string;
   status: AgreementStatus;
   startDate: string;
@@ -1993,11 +1995,65 @@ export interface AgreementResponseDTO {
 
 export interface CreateAgreementDTO {
   companyId: string;
+  universityRepresentativeId?: string | null;
   agreementNumber?: string;
   startDate?: string | Date;
   endDate?: string | Date;
   documentUrl?: string | null;
   notes?: string | null;
+}
+
+export interface UniversityRepresentativeSnapshotDTO {
+  id: string;
+  fullName: string;
+  documentType: string;
+  documentNumber: string;
+  positionTitle: string;
+  resolutionNumber: string;
+  supportDocumentUrl: string | null;
+  isPrimary: boolean;
+  startDate: string;
+  endDate: string | null;
+}
+
+export interface UniversityRepresentativeDTO extends UniversityRepresentativeSnapshotDTO {
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UniversityRepresentativeInputDTO {
+  fullName: string;
+  documentType: string;
+  documentNumber: string;
+  positionTitle: string;
+  resolutionNumber: string;
+  supportDocumentUrl?: string | null;
+  isActive?: boolean;
+  isPrimary?: boolean;
+  startDate: string | Date;
+  endDate?: string | Date | null;
+}
+
+export type PracticeStage = 'INICIO' | 'SEGUIMIENTO' | 'CIERRE' | 'GENERAL';
+
+export interface DocumentTemplateDTO {
+  id: string;
+  code: string;
+  title: string;
+  description: string | null;
+  category: string;
+  stage: PracticeStage;
+  version: string;
+  fileUrl: string;
+  fileSize: number;
+  mimeType: string;
+  originalName: string;
+  allowedRoles: Role[];
+  isPublic: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface UploadPrerequisiteInputDTO {

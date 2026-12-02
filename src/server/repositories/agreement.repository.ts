@@ -4,6 +4,7 @@
 // ==============================================================================
 
 import prisma from '@/lib/prisma';
+import { Prisma } from '@prisma/client';
 import { AgreementStatus } from '@/types';
 
 export class AgreementRepository {
@@ -49,6 +50,7 @@ export class AgreementRepository {
       include: {
         company: true,
         prerequisites: true,
+        universityRepresentative: true,
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -63,6 +65,7 @@ export class AgreementRepository {
       include: {
         company: true,
         prerequisites: true,
+        universityRepresentative: true,
       },
     });
   }
@@ -92,6 +95,7 @@ export class AgreementRepository {
       include: {
         company: true,
         prerequisites: true,
+        universityRepresentative: true,
       },
       orderBy: { updatedAt: 'desc' },
     });
@@ -122,10 +126,16 @@ export class AgreementRepository {
     documentUrl?: string | null;
     signedByDirector?: boolean;
     notes?: string | null;
+    universityRepresentativeId?: string | null;
+    universityRepresentativeSnapshot?: Prisma.InputJsonValue;
   }) {
     return prisma.agreement.create({
       data: {
         companyId: data.companyId,
+        universityRepresentativeId: data.universityRepresentativeId ?? null,
+        ...(data.universityRepresentativeSnapshot
+          ? { universityRepresentativeSnapshot: data.universityRepresentativeSnapshot }
+          : {}),
         agreementNumber: data.agreementNumber,
         status: (data.status || 'BORRADOR') as any,
         startDate: data.startDate,
@@ -137,6 +147,7 @@ export class AgreementRepository {
       include: {
         company: true,
         prerequisites: true,
+        universityRepresentative: true,
       },
     });
   }
@@ -154,6 +165,7 @@ export class AgreementRepository {
       include: {
         company: true,
         prerequisites: true,
+        universityRepresentative: true,
       },
     });
   }

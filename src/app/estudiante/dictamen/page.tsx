@@ -7,6 +7,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Navbar from '@/components/Navbar';
+import OfficialTemplatesPanel from '@/components/OfficialTemplatesPanel';
 import Link from 'next/link';
 import {
   CheckCircle2,
@@ -64,6 +65,10 @@ export default function DictamenEstudiantePage() {
           <p className="text-sm text-slate-600">
             Concepto de verificación académica emitido por el sistema para postulación y formalización de práctica empresarial.
           </p>
+        </div>
+
+        <div className="mb-6">
+          <OfficialTemplatesPanel />
         </div>
 
         {isLoading ? (

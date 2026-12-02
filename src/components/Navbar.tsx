@@ -19,6 +19,7 @@ import {
   ArrowRightLeft,
   SlidersHorizontal,
   Scale,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { UserResponseDTO } from '@/types';
 
@@ -127,6 +128,14 @@ export default function Navbar({ currentUser, onLogout }: NavbarProps) {
               >
                 <Building2 className="w-3.5 h-3.5" />
                 <span>Empresas</span>
+              </Link>
+
+              <Link
+              href="/formatos"
+              className="px-3 py-1.5 text-xs font-bold text-gray-700 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors flex items-center gap-1.5"
+              >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>Formatos</span>
               </Link>
 
               {currentUser.role !== 'ESTUDIANTE' && (
@@ -239,6 +248,13 @@ export default function Navbar({ currentUser, onLogout }: NavbarProps) {
                   >
                     <CheckCircle2 className="w-3.5 h-3.5 text-red-700" />
                     <span>ARL Institucional</span>
+                  </Link>
+                  <Link
+                    href="/admin/formatos"
+                    className="px-3 py-1.5 text-xs font-bold text-gray-700 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors flex items-center gap-1.5"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-red-700" />
+                    <span>Banco de Formatos</span>
                   </Link>
                 </>
               )}

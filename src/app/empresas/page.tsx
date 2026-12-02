@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
+import OfficialTemplatesPanel from '@/components/OfficialTemplatesPanel';
 import {
   Building2,
   FileCheck,
@@ -637,6 +638,8 @@ export default function EmpresasPage() {
             )}
           </div>
         </div>
+
+        <OfficialTemplatesPanel />
 
         {/* PESTAÑA 1: FORMULARIO DE RADICACIÓN */}
         {activeTab === 'radicar' && (

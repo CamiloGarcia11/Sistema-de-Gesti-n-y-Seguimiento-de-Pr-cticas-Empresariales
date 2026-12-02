@@ -12,6 +12,7 @@
 // ==============================================================================
 
 import crypto from 'crypto';
+import { Prisma } from '@prisma/client';
 import {
   AgreementRepository,
   agreementRepository,
@@ -34,6 +35,10 @@ import {
   SendToJuridicaDTO,
   UploadPrerequisiteInputDTO,
 } from '@/types';
+import {
+  UniversityRepresentativeRepository,
+  universityRepresentativeRepository,
+} from '@/server/repositories/university-representative.repository';
 
 export const ANTECEDENTES_MAX_AGE_DAYS = 30;
 
@@ -143,7 +148,8 @@ function isValidDocumentUrl(url: string): boolean {
 export class AgreementLegalService {
   constructor(
     private agreementRepo: AgreementRepository = agreementRepository,
-    private companyRepo: CompanyRepository = companyRepository
+    private companyRepo: CompanyRepository = companyRepository,
+    private representativeRepo: UniversityRepresentativeRepository = universityRepresentativeRepository
   ) {}
 
   private assertCoordinatorOrAdmin(actor?: AuthenticatedUser | null, actionDesc: string = 'ejecutar esta operación'): AuthenticatedUser {
@@ -249,6 +255,52 @@ export class AgreementLegalService {
       );
     }
 
+    const universityRepresentativeId = dto.universityRepresentativeId?.trim() || null;
+    if (
+      !universityRepresentativeId &&
+      (actor.role === 'DIRECTOR_PROGRAMA' || actor.role === 'ADMIN')
+    ) {
+      throw new AgreementLegalError(
+        'Debe seleccionar el representante UFPS que suscribirá el convenio.',
+        'UNIVERSITY_REPRESENTATIVE_REQUIRED',
+        422,
+        'universityRepresentativeId'
+      );
+    }
+
+    let representativeSnapshot: Prisma.InputJsonObject | undefined;
+    if (universityRepresentativeId) {
+      const representative = await this.representativeRepo.findById(universityRepresentativeId);
+      const now = new Date();
+      const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+      if (
+        !representative ||
+        !representative.isActive ||
+        representative.startDate > today ||
+        (representative.endDate && representative.endDate < today)
+      ) {
+        throw new AgreementLegalError(
+          'El representante seleccionado no está activo dentro de su periodo de vigencia.',
+          'UNIVERSITY_REPRESENTATIVE_NOT_ACTIVE',
+          422,
+          'universityRepresentativeId'
+        );
+      }
+
+      representativeSnapshot = {
+        id: representative.id,
+        fullName: representative.fullName,
+        documentType: representative.documentType,
+        documentNumber: representative.documentNumber,
+        positionTitle: representative.positionTitle,
+        resolutionNumber: representative.resolutionNumber,
+        supportDocumentUrl: representative.supportDocumentUrl,
+        isPrimary: representative.isPrimary,
+        startDate: new Date(representative.startDate).toISOString(),
+        endDate: representative.endDate ? new Date(representative.endDate).toISOString() : null,
+      };
+    }
+
     const companyId =
       actor.role === 'TUTOR_EMPRESARIAL' && actor.companyId
         ? actor.companyId
@@ -295,6 +347,8 @@ export class AgreementLegalService {
 
     const created = await this.agreementRepo.create({
       companyId,
+      universityRepresentativeId,
+      universityRepresentativeSnapshot: representativeSnapshot,
       agreementNumber,
       status: 'BORRADOR',
       startDate,
@@ -955,6 +1009,23 @@ export class AgreementLegalService {
     return {
       id: agreement.id,
       companyId: agreement.companyId,
+      universityRepresentativeId: agreement.universityRepresentativeId ?? null,
+      universityRepresentative: (() => {
+        const representative = agreement.universityRepresentativeSnapshot || agreement.universityRepresentative;
+        if (!representative) return null;
+        return {
+          id: representative.id,
+          fullName: representative.fullName,
+          documentType: representative.documentType,
+          documentNumber: representative.documentNumber,
+          positionTitle: representative.positionTitle,
+          resolutionNumber: representative.resolutionNumber,
+          supportDocumentUrl: representative.supportDocumentUrl ?? null,
+          isPrimary: Boolean(representative.isPrimary),
+          startDate: new Date(representative.startDate).toISOString(),
+          endDate: representative.endDate ? new Date(representative.endDate).toISOString() : null,
+        };
+      })(),
       agreementNumber: agreement.agreementNumber,
       status,
       startDate: new Date(agreement.startDate).toISOString(),

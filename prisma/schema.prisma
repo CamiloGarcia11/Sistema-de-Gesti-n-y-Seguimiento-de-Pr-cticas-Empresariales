@@ -199,9 +199,33 @@ model Company {
   @@map("companies")
 }
 
+model UniversityRepresentative {
+  id                  String      @id @default(uuid())
+  fullName            String      @map("full_name")
+  documentType        String      @map("document_type")
+  documentNumber      String      @map("document_number")
+  positionTitle       String      @map("position_title")
+  resolutionNumber    String      @map("resolution_number")
+  supportDocumentUrl  String      @map("support_document_url")
+  isActive            Boolean     @default(true) @map("is_active")
+  isPrimary           Boolean     @default(false) @map("is_primary")
+  startDate           DateTime    @map("start_date") @db.Date
+  endDate             DateTime?   @map("end_date") @db.Date
+  createdAt           DateTime    @default(now()) @map("created_at")
+  updatedAt           DateTime    @updatedAt @map("updated_at")
+
+  agreements Agreement[]
+
+  @@index([isActive, startDate, endDate])
+  @@index([fullName])
+  @@map("university_representatives")
+}
+
 model Agreement {
   id                     String          @id @default(uuid())
   companyId              String          @map("company_id")
+  universityRepresentativeId String?     @map("university_representative_id")
+  universityRepresentativeSnapshot Json?  @map("university_representative_snapshot")
   agreementNumber        String          @unique @map("agreement_number")
   status                 AgreementStatus @default(BORRADOR)
   startDate              DateTime        @map("start_date")
@@ -224,9 +248,11 @@ model Agreement {
 
   // Relaciones
   company       Company                 @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  universityRepresentative UniversityRepresentative? @relation(fields: [universityRepresentativeId], references: [id], onDelete: Restrict)
   prerequisites AgreementPrerequisite[]
 
   @@index([companyId])
+  @@index([universityRepresentativeId])
   @@index([status])
   @@index([agreementNumber])
   @@map("agreements")
@@ -307,6 +333,32 @@ model Application {
   @@index([studentId])
   @@index([status])
   @@map("applications")
+}
+
+model DocumentTemplate {
+  id              String   @id @default(uuid())
+  code            String
+  title           String
+  description     String?
+  category        String
+  stage           String   @default("GENERAL")
+  version         String
+  fileUrl         String   @map("file_url")
+  storagePath     String   @map("storage_path")
+  storageProvider String   @map("storage_provider")
+  originalName    String   @map("original_name")
+  fileSize        Int      @map("file_size")
+  mimeType        String   @map("mime_type")
+  allowedRoles    Role[]   @default([]) @map("allowed_roles")
+  isPublic        Boolean  @default(false) @map("is_public")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@unique([code, version], map: "uq_document_templates_code_version")
+  @@index([code, isActive])
+  @@index([category, stage, isActive])
+  @@map("document_templates")
 }
 
 model Practice {
