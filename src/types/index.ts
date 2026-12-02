@@ -2035,6 +2035,27 @@ export interface UniversityRepresentativeInputDTO {
   endDate?: string | Date | null;
 }
 
+export type PracticeStage = 'INICIO' | 'SEGUIMIENTO' | 'CIERRE' | 'GENERAL';
+
+export interface DocumentTemplateDTO {
+  id: string;
+  code: string;
+  title: string;
+  description: string | null;
+  category: string;
+  stage: PracticeStage;
+  version: string;
+  fileUrl: string;
+  fileSize: number;
+  mimeType: string;
+  originalName: string;
+  allowedRoles: Role[];
+  isPublic: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface UploadPrerequisiteInputDTO {
   documentType: AgreementPrerequisiteDocumentType | string;
   fileUrl: string;

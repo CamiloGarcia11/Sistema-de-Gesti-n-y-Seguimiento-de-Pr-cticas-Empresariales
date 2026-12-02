@@ -11,6 +11,7 @@ import {
   Lock,
   Briefcase,
   GraduationCap,
+  FileText,
 } from 'lucide-react';
 import { UserResponseDTO } from '@/types';
 
@@ -93,6 +94,13 @@ export default function HomePage() {
                     <Building2 className="w-4 h-4" />
                     <span>Empresas</span>
                   </Link>
+                  <Link
+                    href="/formatos"
+                    className="flex items-center gap-2 px-5 py-3.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm rounded-xl shadow-sm transition-all cursor-pointer"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>Formatos Oficiales</span>
+                  </Link>
                   {isAdmin && (
                     <Link
                       href="/admin/usuarios"
@@ -116,6 +124,13 @@ export default function HomePage() {
                     <Lock className="w-4 h-4" />
                     <span>Iniciar Sesión en el Portal</span>
                     <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    href="/formatos"
+                    className="flex items-center gap-2 px-5 py-3.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm rounded-xl shadow-sm transition-all cursor-pointer"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>Formatos Públicos</span>
                   </Link>
                 </div>
               )}

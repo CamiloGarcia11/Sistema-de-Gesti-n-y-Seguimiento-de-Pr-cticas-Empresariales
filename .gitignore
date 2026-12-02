@@ -11,6 +11,7 @@
 # Production build artifacts
 /build
 /dist
+/.storage/
 
 # Environment variables (Sensitive - never commit .env)
 .env
