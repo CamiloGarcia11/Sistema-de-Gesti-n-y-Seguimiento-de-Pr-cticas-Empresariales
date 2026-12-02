@@ -26,6 +26,7 @@ import {
   BusinessRuleError,
 } from '../src/server/services/practice-workflow.service';
 import { AgreementRepository } from '../src/server/repositories/agreement.repository';
+import { UniversityRepresentativeRepository } from '../src/server/repositories/university-representative.repository';
 import { CompanyRepository } from '../src/server/repositories/company.repository';
 import { PracticeRepository } from '../src/server/repositories/practice.repository';
 import { UserRepository } from '../src/server/repositories/user.repository';
@@ -52,10 +53,12 @@ class MockAgreementRepository extends AgreementRepository {
   public agreements: any[] = [];
   public prerequisites: any[] = [];
   public companiesRef: any[] = [];
+  public representativesRef: any[] = [];
 
-  constructor(companiesRef: any[] = []) {
+  constructor(companiesRef: any[] = [], representativesRef: any[] = []) {
     super();
     this.companiesRef = companiesRef;
+    this.representativesRef = representativesRef;
   }
 
   private hydrate(ag: any) {
@@ -63,6 +66,8 @@ class MockAgreementRepository extends AgreementRepository {
     return {
       ...ag,
       company: this.companiesRef.find((c) => c.id === ag.companyId) || null,
+      universityRepresentative:
+        this.representativesRef.find((representative) => representative.id === ag.universityRepresentativeId) || null,
       prerequisites: this.prerequisites.filter((p) => p.agreementId === ag.id),
     };
   }
@@ -123,6 +128,8 @@ class MockAgreementRepository extends AgreementRepository {
     const ag = {
       id: `ag_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       companyId: data.companyId,
+      universityRepresentativeId: data.universityRepresentativeId ?? null,
+      universityRepresentativeSnapshot: data.universityRepresentativeSnapshot ?? null,
       agreementNumber: data.agreementNumber,
       status: data.status || 'BORRADOR',
       startDate: data.startDate,
@@ -221,6 +228,16 @@ class MockAgreementRepository extends AgreementRepository {
       item.updatedAt = new Date();
     }
     return targets;
+  }
+}
+
+class MockUniversityRepresentativeRepository extends UniversityRepresentativeRepository {
+  constructor(private representatives: any[]) {
+    super();
+  }
+
+  async findById(id: string) {
+    return this.representatives.find((representative) => representative.id === id) || null;
   }
 }
 
@@ -395,7 +412,23 @@ async function runTests() {
     deletedAt: null,
   };
 
-  const agreementRepo = new MockAgreementRepository([company]);
+  const universityRepresentative = {
+    id: 'rep-ufps-001',
+    fullName: 'Autoridad UFPS de Prueba',
+    documentType: 'CC',
+    documentNumber: '1000000000',
+    positionTitle: 'Rector',
+    resolutionNumber: 'Resolución 001 de 2026',
+    supportDocumentUrl: 'https://files.ufps.edu.co/resoluciones/001.pdf',
+    isActive: true,
+    isPrimary: true,
+    startDate: new Date('2020-01-01T00:00:00.000Z'),
+    endDate: null,
+    createdAt: new Date('2020-01-01T00:00:00.000Z'),
+    updatedAt: new Date('2020-01-01T00:00:00.000Z'),
+  };
+  const representativeRepo = new MockUniversityRepresentativeRepository([universityRepresentative]);
+  const agreementRepo = new MockAgreementRepository([company], [universityRepresentative]);
   const companyRepo = new MockCompanyRepository([company]);
   const userRepo = new MockUserRepository([teacherUser, tutorUser, studentUser]);
   const practiceRepo = new MockPracticeRepository(
@@ -429,7 +462,7 @@ async function runTests() {
     [company]
   );
 
-  const service = new AgreementLegalService(agreementRepo, companyRepo);
+  const service = new AgreementLegalService(agreementRepo, companyRepo, representativeRepo);
   setAgreementLegalServiceInstance(service);
 
   const formalizationService = new PracticeFormalizationService(
@@ -449,6 +482,7 @@ async function runTests() {
   const draftAgreement = await service.createAgreementDraft(
     {
       companyId: company.id,
+      universityRepresentativeId: universityRepresentative.id,
       agreementNumber: 'CONV-UFPS-2026-888',
       startDate: '2026-11-01',
       endDate: '2028-11-01',
@@ -456,6 +490,11 @@ async function runTests() {
     coordinatorActor
   );
   assert.equal(draftAgreement.status, 'BORRADOR');
+  assert.equal(draftAgreement.universityRepresentative?.fullName, universityRepresentative.fullName);
+  assert.equal(draftAgreement.universityRepresentative?.resolutionNumber, universityRepresentative.resolutionNumber);
+  universityRepresentative.fullName = 'Autoridad UFPS Actualizada';
+  const historicalAgreement = await service.getAgreementDetails(draftAgreement.id, coordinatorActor);
+  assert.equal(historicalAgreement.universityRepresentative?.fullName, 'Autoridad UFPS de Prueba');
 
   // Formato inválido para BORRADOR_MINUTA (.exe)
   await assert.rejects(

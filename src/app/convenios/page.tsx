@@ -34,6 +34,7 @@ import {
   AgreementStatus,
   CompanyResponseDTO,
   UserResponseDTO,
+  UniversityRepresentativeDTO,
 } from '@/types';
 
 const PREREQUISITE_CATALOG: Array<{
@@ -134,6 +135,8 @@ function ConveniosPanelContent() {
   const [currentUser, setCurrentUser] = useState<UserResponseDTO | null>(null);
   const [agreements, setAgreements] = useState<AgreementResponseDTO[]>([]);
   const [companies, setCompanies] = useState<CompanyResponseDTO[]>([]);
+  const [representatives, setRepresentatives] = useState<UniversityRepresentativeDTO[]>([]);
+  const [representativeLoadError, setRepresentativeLoadError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -144,6 +147,7 @@ function ConveniosPanelContent() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [createForm, setCreateForm] = useState({
     companyId: initialCompanyId,
+    universityRepresentativeId: '',
     agreementNumber: '',
     startDate: new Date().toISOString().split('T')[0],
     endDate: new Date(Date.now() + 2 * 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
@@ -200,6 +204,24 @@ function ConveniosPanelContent() {
       .then((data) => {
         if (data.success && data.data) {
           setCurrentUser(data.data);
+          if (data.data.role === 'DIRECTOR_PROGRAMA' || data.data.role === 'ADMIN') {
+            fetch('/api/v1/representantes-ufps')
+              .then((response) => response.json())
+              .then((catalog) => {
+                if (!catalog.success) {
+                  setRepresentativeLoadError(
+                    catalog.error?.message || 'No fue posible consultar las autoridades UFPS vigentes.'
+                  );
+                  return;
+                }
+                setRepresentatives(catalog.data?.items || []);
+                setRepresentativeLoadError(null);
+              })
+              .catch((error) => {
+                console.error('Error cargando representantes UFPS:', error);
+                setRepresentativeLoadError('Error de conexión al consultar las autoridades UFPS vigentes.');
+              });
+          }
           if (data.data.role === 'TUTOR_EMPRESARIAL' && data.data.companyId) {
             setCreateForm((prev) => ({ ...prev, companyId: data.data.companyId }));
           }
@@ -604,6 +626,15 @@ function ConveniosPanelContent() {
                   <span>Radicar Solicitud de Convenio</span>
                 </button>
               )}
+              {isCoordinatorOrAdmin && (
+                <Link
+                  href="/admin/representantes-ufps"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs rounded-xl transition-all"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Representantes UFPS</span>
+                </Link>
+              )}
             </div>
           </div>
         </div>
@@ -830,6 +861,45 @@ function ConveniosPanelContent() {
                 </select>
               </div>
 
+              {isCoordinatorOrAdmin && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Representante UFPS que suscribe *
+                  </label>
+                  <select
+                    required
+                    value={createForm.universityRepresentativeId}
+                    onChange={(e) =>
+                      setCreateForm({ ...createForm, universityRepresentativeId: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white"
+                  >
+                    <option value="">Seleccione una autoridad vigente...</option>
+                    {representatives.map((representative) => (
+                      <option key={representative.id} value={representative.id}>
+                        {representative.fullName} — {representative.positionTitle}
+                        {representative.isPrimary ? ' (Principal)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                  {representativeLoadError ? (
+                    <p className="mt-1 text-[11px] text-red-700">{representativeLoadError}</p>
+                  ) : representatives.length === 0 ? (
+                    <p className="mt-1 text-[11px] text-amber-700">
+                      No hay autoridades vigentes. Registre una en{' '}
+                      <Link href="/admin/representantes-ufps" className="font-bold underline">
+                        Representantes UFPS
+                      </Link>{' '}
+                      antes de radicar el convenio.
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      La identidad, el cargo y el acto de designación quedarán guardados como snapshot histórico.
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Número de Convenio (Opcional — autogenerado si se omite)
@@ -964,6 +1034,77 @@ function ConveniosPanelContent() {
                   </div>
                 </div>
               )}
+
+              <section className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
+                <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-red-700" />
+                  Representación y Legalización UFPS
+                </h4>
+                {selectedAgreement.universityRepresentative ? (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Representante</p>
+                        <p className="font-bold text-slate-900">
+                          {selectedAgreement.universityRepresentative.fullName}
+                        </p>
+                        <p className="text-slate-600">
+                          {selectedAgreement.universityRepresentative.positionTitle}
+                          {selectedAgreement.universityRepresentative.isPrimary ? ' · Principal' : ''}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Identificación</p>
+                        <p className="text-slate-800">
+                          {selectedAgreement.universityRepresentative.documentType}{' '}
+                          {selectedAgreement.universityRepresentative.documentNumber}
+                        </p>
+                        <p className="text-slate-600">
+                          Vigencia:{' '}
+                          {new Date(selectedAgreement.universityRepresentative.startDate).toLocaleDateString()}
+                          {' – '}
+                          {selectedAgreement.universityRepresentative.endDate
+                            ? new Date(selectedAgreement.universityRepresentative.endDate).toLocaleDateString()
+                            : 'Sin fecha fin'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                          Acto de nombramiento / delegación
+                        </p>
+                        <p className="text-slate-800">
+                          {selectedAgreement.universityRepresentative.resolutionNumber}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                          Documento de soporte
+                        </p>
+                        {selectedAgreement.universityRepresentative.supportDocumentUrl ? (
+                          <a
+                            href={selectedAgreement.universityRepresentative.supportDocumentUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-bold text-red-700 hover:underline"
+                          >
+                            Consultar designación
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        ) : (
+                          <span className="text-slate-500">Sin documento digitalizado</span>
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-slate-500">
+                      Datos históricos asociados al convenio; las modificaciones posteriores del catálogo no alteran este expediente.
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-xs text-amber-700">
+                    Este convenio histórico no tiene representante institucional asociado.
+                  </p>
+                )}
+              </section>
 
               {/* SECCIÓN 1: PRERREQUISITOS DOCUMENTALES (3 PAQUETES) */}
               <div className="space-y-3">

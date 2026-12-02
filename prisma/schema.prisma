@@ -199,9 +199,33 @@ model Company {
   @@map("companies")
 }
 
+model UniversityRepresentative {
+  id                  String      @id @default(uuid())
+  fullName            String      @map("full_name")
+  documentType        String      @map("document_type")
+  documentNumber      String      @map("document_number")
+  positionTitle       String      @map("position_title")
+  resolutionNumber    String      @map("resolution_number")
+  supportDocumentUrl  String      @map("support_document_url")
+  isActive            Boolean     @default(true) @map("is_active")
+  isPrimary           Boolean     @default(false) @map("is_primary")
+  startDate           DateTime    @map("start_date") @db.Date
+  endDate             DateTime?   @map("end_date") @db.Date
+  createdAt           DateTime    @default(now()) @map("created_at")
+  updatedAt           DateTime    @updatedAt @map("updated_at")
+
+  agreements Agreement[]
+
+  @@index([isActive, startDate, endDate])
+  @@index([fullName])
+  @@map("university_representatives")
+}
+
 model Agreement {
   id                     String          @id @default(uuid())
   companyId              String          @map("company_id")
+  universityRepresentativeId String?     @map("university_representative_id")
+  universityRepresentativeSnapshot Json?  @map("university_representative_snapshot")
   agreementNumber        String          @unique @map("agreement_number")
   status                 AgreementStatus @default(BORRADOR)
   startDate              DateTime        @map("start_date")
@@ -224,9 +248,11 @@ model Agreement {
 
   // Relaciones
   company       Company                 @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  universityRepresentative UniversityRepresentative? @relation(fields: [universityRepresentativeId], references: [id], onDelete: Restrict)
   prerequisites AgreementPrerequisite[]
 
   @@index([companyId])
+  @@index([universityRepresentativeId])
   @@index([status])
   @@index([agreementNumber])
   @@map("agreements")

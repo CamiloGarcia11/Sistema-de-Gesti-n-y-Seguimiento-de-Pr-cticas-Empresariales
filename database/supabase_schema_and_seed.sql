@@ -241,9 +241,37 @@ FROM "users"
 WHERE "role" = 'TUTOR_EMPRESARIAL' AND "deleted_at" IS NULL;
 
 -- Tabla: agreements (Convenios marco e interinstitucionales - RN-01 y Flujo Jurídica UFPS)
+CREATE TABLE IF NOT EXISTS "university_representatives" (
+    "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    "full_name" VARCHAR(200) NOT NULL,
+    "document_type" VARCHAR(30) NOT NULL,
+    "document_number" VARCHAR(50) NOT NULL,
+    "position_title" VARCHAR(200) NOT NULL,
+    "resolution_number" VARCHAR(100) NOT NULL,
+    "support_document_url" TEXT NOT NULL,
+    "is_active" BOOLEAN NOT NULL DEFAULT TRUE,
+    "is_primary" BOOLEAN NOT NULL DEFAULT FALSE,
+    "start_date" DATE NOT NULL,
+    "end_date" DATE,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT "chk_university_representatives_dates"
+        CHECK ("end_date" IS NULL OR "end_date" >= "start_date")
+);
+
+CREATE INDEX IF NOT EXISTS "idx_university_representatives_active_dates"
+    ON "university_representatives"("is_active", "start_date", "end_date");
+CREATE INDEX IF NOT EXISTS "idx_university_representatives_full_name"
+    ON "university_representatives"("full_name");
+CREATE UNIQUE INDEX IF NOT EXISTS "uq_university_representatives_primary_active"
+    ON "university_representatives"("is_primary")
+    WHERE "is_primary" = TRUE AND "is_active" = TRUE;
+
 CREATE TABLE IF NOT EXISTS "agreements" (
     "id" UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     "company_id" UUID NOT NULL REFERENCES "companies"("id") ON DELETE RESTRICT,
+    "university_representative_id" UUID REFERENCES "university_representatives"("id") ON DELETE RESTRICT,
+    "university_representative_snapshot" JSONB,
     "agreement_number" VARCHAR(100) NOT NULL UNIQUE,
     "status" "AgreementStatus" NOT NULL DEFAULT 'BORRADOR',
     "start_date" TIMESTAMPTZ NOT NULL,
@@ -264,6 +292,18 @@ CREATE TABLE IF NOT EXISTS "agreements" (
     "updated_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     "deleted_at" TIMESTAMPTZ
 );
+
+ALTER TABLE "agreements" ADD COLUMN IF NOT EXISTS "university_representative_id" UUID;
+ALTER TABLE "agreements" ADD COLUMN IF NOT EXISTS "university_representative_snapshot" JSONB;
+DO $$ BEGIN
+    ALTER TABLE "agreements"
+        ADD CONSTRAINT "fk_agreements_university_representative"
+        FOREIGN KEY ("university_representative_id")
+        REFERENCES "university_representatives"("id")
+        ON DELETE RESTRICT;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+CREATE INDEX IF NOT EXISTS "idx_agreements_university_representative_id"
+    ON "agreements"("university_representative_id");
 
 ALTER TABLE "agreements" ADD COLUMN IF NOT EXISTS "juridica_radicado_number" VARCHAR(100);
 ALTER TABLE "agreements" ADD COLUMN IF NOT EXISTS "juridica_approval_date" TIMESTAMPTZ;
